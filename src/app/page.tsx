@@ -1,0 +1,46 @@
+import { listVoiceModels } from "@/lib/db";
+import type { VoiceModel } from "@/lib/types";
+import { PublicModelTable } from "@/components/PublicModelTable";
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  let models: VoiceModel[] = [];
+  let dbError = false;
+
+  try {
+    models = await listVoiceModels();
+  } catch (error) {
+    console.error("[HomePage] Failed to load voice models:", error);
+    dbError = true;
+  }
+
+  if (dbError) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-xl items-center justify-center px-4 py-12">
+        <div className="neu-card w-full rounded-3xl p-8 text-center">
+          <h1 className="text-xl font-bold text-[#332c25]">
+            Chưa kết nối được cơ sở dữ liệu
+          </h1>
+          <p className="mt-2 text-sm text-[#6e6357]">
+            Vui lòng kiểm tra biến môi trường{" "}
+            <code className="rounded bg-[#e3dad0] px-1.5 py-0.5 text-xs">
+              DATABASE_URL
+            </code>{" "}
+            và đảm bảo bảng{" "}
+            <code className="rounded bg-[#e3dad0] px-1.5 py-0.5 text-xs">
+              voice_models
+            </code>{" "}
+            đã được khởi tạo.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen">
+      <PublicModelTable initialModels={models} />
+    </main>
+  );
+}

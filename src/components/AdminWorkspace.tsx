@@ -1,0 +1,480 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import {
+  AudioLines,
+  ExternalLink,
+  Eye,
+  FileText,
+  LogOut,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
+import type { VoiceModel } from "@/lib/types";
+import { getDisplayHost } from "@/lib/format";
+import { AudioPlayer } from "@/components/AudioPlayer";
+import { NoteDetailModal } from "@/components/NoteDetailModal";
+import { ModelFormModal } from "@/components/ModelFormModal";
+import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
+import { PinGate } from "@/components/PinGate";
+
+interface AdminWorkspaceProps {
+  initialModels: VoiceModel[];
+}
+
+export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
+  const router = useRouter();
+  const [models, setModels] = useState<VoiceModel[]>(initialModels);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
+
+  const [sessionExpiredMessage, setSessionExpiredMessage] = useState<
+    string | null
+  >(null);
+
+  const [selectedNote, setSelectedNote] = useState<{
+    title: string;
+    note: string;
+  } | null>(null);
+  const [formState, setFormState] = useState<{
+    mode: "create" | "edit";
+    model?: VoiceModel | null;
+  } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<VoiceModel | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const filteredModels = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return models;
+    return models.filter((item) => {
+      return (
+        item.name.toLowerCase().includes(q) ||
+        (item.note ?? "").toLowerCase().includes(q) ||
+        (item.link ?? "").toLowerCase().includes(q) ||
+        (item.sample_name ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [models, searchQuery]);
+
+  const handleUnauthorized = () => {
+    setFormState(null);
+    setDeleteTarget(null);
+    setSessionExpiredMessage(
+      "Phiên đăng nhập đã hết hạn. Vui lòng nhập lại mã PIN."
+    );
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      setLoggingOut(false);
+      router.refresh();
+    }
+  };
+
+  const handleSaved = (saved: VoiceModel) => {
+    setModels((prev) => {
+      const exists = prev.some((m) => m.id === saved.id);
+      if (exists) {
+        return [saved, ...prev.filter((m) => m.id !== saved.id)];
+      }
+      return [saved, ...prev];
+    });
+    setFormState(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const res = await fetch(`/api/models/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setDeleteError(data.error || "Không thể xóa model.");
+        return;
+      }
+
+      setModels((prev) => prev.filter((m) => m.id !== deleteTarget.id));
+      if (activeAudioId === deleteTarget.id) {
+        setActiveAudioId(null);
+      }
+      setDeleteTarget(null);
+    } catch {
+      setDeleteError("Lỗi kết nối máy chủ khi xóa model.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  if (sessionExpiredMessage) {
+    return (
+      <PinGate
+        message={sessionExpiredMessage}
+        onSuccess={() => {
+          setSessionExpiredMessage(null);
+          router.refresh();
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      {/* Header */}
+      <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <div className="neu-card-sm flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl text-[#b8653f]">
+            <AudioLines className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-[#332c25] sm:text-3xl">
+              Quản lý Voice Models
+            </h1>
+            <p className="mt-1 text-sm text-[#6e6357]">
+              Chế độ quản trị • {models.length} model trong kho
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/"
+            className="neu-button inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-medium text-[#5c5145]"
+          >
+            <Eye className="h-3.5 w-3.5 text-[#b8653f]" />
+            Xem bản công khai
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="neu-button inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-medium text-[#8a4526] cursor-pointer disabled:opacity-50"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Đăng xuất
+          </button>
+        </div>
+      </header>
+
+      {/* Toolbar */}
+      <section className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full max-w-md">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#837769]" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tìm theo tên model, ghi chú hoặc link nguồn..."
+            aria-label="Tìm kiếm Voice Model"
+            className="neu-input w-full rounded-2xl py-3 pl-11 pr-10 text-sm"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Xóa từ khóa tìm kiếm"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#837769] hover:text-[#332c25] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setFormState({ mode: "create", model: null })}
+          className="neu-button-accent inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          Thêm model
+        </button>
+      </section>
+
+      {/* Content */}
+      {filteredModels.length === 0 ? (
+        <div className="neu-card rounded-3xl px-6 py-16 text-center">
+          <div className="neu-inset mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[#a18c78]">
+            <AudioLines className="h-6 w-6" />
+          </div>
+          <h2 className="text-base font-semibold text-[#3d352d]">
+            {searchQuery
+              ? "Không tìm thấy model phù hợp"
+              : "Chưa có Voice Model nào"}
+          </h2>
+          <p className="mt-1.5 text-sm text-[#6e6357]">
+            {searchQuery
+              ? "Thử thay đổi từ khóa tìm kiếm khác."
+              : 'Nhấn "Thêm model" để bắt đầu lưu trữ.'}
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Desktop Table */}
+          <div className="neu-card hidden overflow-hidden rounded-3xl md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-[#dfd6c8]">
+                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[20%]">
+                      Tên Model
+                    </th>
+                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[17%]">
+                      Link nguồn
+                    </th>
+                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[28%]">
+                      Mẫu giọng
+                    </th>
+                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[23%]">
+                      Ghi chú
+                    </th>
+                    <th className="px-5 py-4 text-right text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[12%]">
+                      Thao tác
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e4dbce]">
+                  {filteredModels.map((model) => (
+                    <tr
+                      key={model.id}
+                      className="transition-colors hover:bg-[#f4efe7]/65"
+                    >
+                      <td className="px-6 py-4 align-middle">
+                        <div className="font-semibold text-[#332c25] break-words">
+                          {model.name}
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-4 align-middle">
+                        {model.link ? (
+                          <a
+                            href={model.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="neu-button inline-flex max-w-[175px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[#8f4c2d]"
+                            title={model.link}
+                          >
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">
+                              {getDisplayHost(model.link)}
+                            </span>
+                          </a>
+                        ) : (
+                          <span className="text-xs text-[#9a8e81]">—</span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-4 align-middle">
+                        {model.sample_url ? (
+                          <AudioPlayer
+                            src={model.sample_url}
+                            fileName={model.sample_name}
+                            fileSize={model.sample_size}
+                            audioId={model.id}
+                            activeAudioId={activeAudioId}
+                            onActivate={setActiveAudioId}
+                          />
+                        ) : (
+                          <span className="text-xs text-[#9a8e81]">
+                            Chưa có mẫu giọng
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-4 align-middle">
+                        {model.note ? (
+                          <div className="space-y-1.5">
+                            <p className="line-clamp-2 text-sm leading-relaxed text-[#4f453b] whitespace-pre-wrap break-words">
+                              {model.note}
+                            </p>
+                            {model.note.length > 65 ||
+                            model.note.includes("\n") ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSelectedNote({
+                                    title: model.name,
+                                    note: model.note ?? "",
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[#b8653f] hover:underline cursor-pointer"
+                              >
+                                <FileText className="h-3 w-3" />
+                                Xem đầy đủ
+                              </button>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-[#9a8e81]">—</span>
+                        )}
+                      </td>
+
+                      <td className="px-5 py-4 align-middle">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormState({ mode: "edit", model })
+                            }
+                            aria-label={`Sửa ${model.name}`}
+                            title="Sửa"
+                            className="neu-button flex h-9 w-9 items-center justify-center rounded-xl text-[#5c5145] hover:text-[#b8653f] cursor-pointer"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget(model);
+                            }}
+                            aria-label={`Xóa ${model.name}`}
+                            title="Xóa"
+                            className="neu-button flex h-9 w-9 items-center justify-center rounded-xl text-[#b5453b] cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Mobile Cards */}
+          <div className="grid gap-4 md:hidden">
+            {filteredModels.map((model) => (
+              <article
+                key={model.id}
+                className="neu-card rounded-3xl p-5 space-y-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="text-base font-semibold text-[#332c25] break-words">
+                    {model.name}
+                  </h2>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFormState({ mode: "edit", model })}
+                      aria-label={`Sửa ${model.name}`}
+                      className="neu-button flex h-8 w-8 items-center justify-center rounded-xl text-[#5c5145] cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(model);
+                      }}
+                      aria-label={`Xóa ${model.name}`}
+                      className="neu-button flex h-8 w-8 items-center justify-center rounded-xl text-[#b5453b] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {model.link ? (
+                  <a
+                    href={model.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="neu-button inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[#8f4c2d]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    {getDisplayHost(model.link)}
+                  </a>
+                ) : null}
+
+                {model.sample_url ? (
+                  <AudioPlayer
+                    src={model.sample_url}
+                    fileName={model.sample_name}
+                    fileSize={model.sample_size}
+                    audioId={model.id}
+                    activeAudioId={activeAudioId}
+                    onActivate={setActiveAudioId}
+                  />
+                ) : (
+                  <p className="text-xs text-[#9a8e81]">Chưa có mẫu giọng</p>
+                )}
+
+                {model.note ? (
+                  <div className="border-t border-[#e1d8cb] pt-3">
+                    <p className="line-clamp-3 text-sm leading-relaxed text-[#4f453b] whitespace-pre-wrap break-words">
+                      {model.note}
+                    </p>
+                    {model.note.length > 65 || model.note.includes("\n") ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedNote({
+                            title: model.name,
+                            note: model.note ?? "",
+                          })
+                        }
+                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#b8653f] hover:underline cursor-pointer"
+                      >
+                        <FileText className="h-3 w-3" />
+                        Xem đầy đủ
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+
+      {selectedNote ? (
+        <NoteDetailModal
+          title={selectedNote.title}
+          note={selectedNote.note}
+          onClose={() => setSelectedNote(null)}
+        />
+      ) : null}
+
+      {formState ? (
+        <ModelFormModal
+          mode={formState.mode}
+          initialModel={formState.model}
+          onClose={() => setFormState(null)}
+          onSaved={handleSaved}
+          onUnauthorized={handleUnauthorized}
+        />
+      ) : null}
+
+      {deleteTarget ? (
+        <DeleteConfirmModal
+          modelName={deleteTarget.name}
+          deleting={deleting}
+          error={deleteError}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
+    </div>
+  );
+}
