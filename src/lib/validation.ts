@@ -36,23 +36,26 @@ const optionalTextSchema = (maxLen: number) =>
       message: `Nội dung vượt quá giới hạn ${maxLen} ký tự.`,
     });
 
-const optionalSampleKeySchema = z
-  .union([z.string(), z.null(), z.undefined()])
-  .transform((val) => {
-    if (typeof val !== "string") return null;
-    const trimmed = val.trim();
-    return trimmed.length === 0 ? null : trimmed;
-  })
-  .refine((val) => val === null || /^samples\/[a-zA-Z0-9._-]+$/.test(val), {
-    message: "Khóa file âm thanh không hợp lệ.",
-  });
+export const sampleGenderSchema = z.enum(["nam", "nu"]).nullable();
+export const sampleRegionSchema = z.enum(["bac", "trung", "nam"]).nullable();
 
-const optionalSampleSizeSchema = z
-  .union([z.number(), z.null(), z.undefined()])
-  .transform((val) => (typeof val === "number" ? Math.round(val) : null))
-  .refine((val) => val === null || (val >= 0 && val <= MAX_AUDIO_SIZE_BYTES), {
-    message: "Kích thước file âm thanh không hợp lệ (tối đa 50 MB).",
-  });
+export const voiceSampleItemSchema = z.object({
+  id: z.string().trim().min(1).max(100),
+  key: z
+    .string()
+    .trim()
+    .regex(/^samples\/[a-zA-Z0-9._-]+$/, "Khóa file âm thanh không hợp lệ."),
+  name: z.string().trim().min(1).max(255),
+  mime: optionalTextSchema(100).default(null),
+  size: z
+    .union([z.number(), z.null(), z.undefined()])
+    .transform((val) => (typeof val === "number" ? Math.round(val) : null))
+    .refine((val) => val === null || (val >= 0 && val <= MAX_AUDIO_SIZE_BYTES), {
+      message: "Kích thước file âm thanh không hợp lệ (tối đa 50 MB).",
+    }),
+  gender: sampleGenderSchema.optional().default(null),
+  region: sampleRegionSchema.optional().default(null),
+});
 
 export const createVoiceModelSchema = z.object({
   name: z
@@ -61,14 +64,7 @@ export const createVoiceModelSchema = z.object({
     .min(1, "Vui lòng nhập tên Voice Model.")
     .max(160, "Tên model tối đa 160 ký tự."),
   link: optionalUrlSchema.optional(),
-  sample_key: optionalSampleKeySchema.optional(),
-  sample_name: optionalTextSchema(255).optional(),
-  sample_mime: optionalTextSchema(100).optional(),
-  sample_size: optionalSampleSizeSchema.optional(),
-  sample_female_key: optionalSampleKeySchema.optional(),
-  sample_female_name: optionalTextSchema(255).optional(),
-  sample_female_mime: optionalTextSchema(100).optional(),
-  sample_female_size: optionalSampleSizeSchema.optional(),
+  samples: z.array(voiceSampleItemSchema).optional().default([]),
   note: optionalTextSchema(5000).optional(),
 });
 
@@ -80,14 +76,7 @@ export const updateVoiceModelSchema = z.object({
     .max(160, "Tên model tối đa 160 ký tự.")
     .optional(),
   link: optionalUrlSchema.optional(),
-  sample_key: optionalSampleKeySchema.optional(),
-  sample_name: optionalTextSchema(255).optional(),
-  sample_mime: optionalTextSchema(100).optional(),
-  sample_size: optionalSampleSizeSchema.optional(),
-  sample_female_key: optionalSampleKeySchema.optional(),
-  sample_female_name: optionalTextSchema(255).optional(),
-  sample_female_mime: optionalTextSchema(100).optional(),
-  sample_female_size: optionalSampleSizeSchema.optional(),
+  samples: z.array(voiceSampleItemSchema).optional(),
   note: optionalTextSchema(5000).optional(),
 });
 

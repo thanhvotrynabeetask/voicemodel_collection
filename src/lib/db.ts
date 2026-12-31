@@ -11,6 +11,8 @@ import type {
   UpdateVoiceModelInput,
   VoiceModel,
   VoiceModelRow,
+  VoiceSample,
+  VoiceSampleItem,
 } from "@/lib/types";
 
 function getSql() {
@@ -21,10 +23,60 @@ function getSql() {
   return neon(databaseUrl);
 }
 
-function parseSize(value: string | number | null): number | null {
+function parseSize(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
+  if (Array.isArray(row.samples_json) && row.samples_json.length > 0) {
+    return row.samples_json
+      .filter((item) => item && typeof item.key === "string" && item.key.length > 0)
+      .map((item, idx) => ({
+        id: item.id || `${row.id}-${idx}`,
+        key: item.key,
+        name: item.name || "sample",
+        mime: item.mime ?? null,
+        size: parseSize(item.size),
+        gender: item.gender === "nam" || item.gender === "nu" ? item.gender : null,
+        region:
+          item.region === "bac" ||
+          item.region === "trung" ||
+          item.region === "nam"
+            ? item.region
+            : null,
+        url: buildSampleUrl(item.key),
+      }));
+  }
+
+  // Fallback for legacy columns if DB migration backfill hasn't run yet
+  const legacy: VoiceSample[] = [];
+  if (row.sample_key) {
+    legacy.push({
+      id: `${row.id}-legacy-male`,
+      key: row.sample_key,
+      name: row.sample_name || "sample",
+      mime: row.sample_mime ?? null,
+      size: parseSize(row.sample_size),
+      gender: "nam",
+      region: null,
+      url: buildSampleUrl(row.sample_key),
+    });
+  }
+  if (row.sample_female_key) {
+    legacy.push({
+      id: `${row.id}-legacy-female`,
+      key: row.sample_female_key,
+      name: row.sample_female_name || "sample-female",
+      mime: row.sample_female_mime ?? null,
+      size: parseSize(row.sample_female_size),
+      gender: "nu",
+      region: null,
+      url: buildSampleUrl(row.sample_female_key),
+    });
+  }
+  return legacy;
 }
 
 function mapRow(row: VoiceModelRow): VoiceModel {
@@ -32,16 +84,7 @@ function mapRow(row: VoiceModelRow): VoiceModel {
     id: row.id,
     name: row.name,
     link: row.link,
-    sample_key: row.sample_key,
-    sample_name: row.sample_name,
-    sample_mime: row.sample_mime,
-    sample_size: parseSize(row.sample_size),
-    sample_url: buildSampleUrl(row.sample_key),
-    sample_female_key: row.sample_female_key,
-    sample_female_name: row.sample_female_name,
-    sample_female_mime: row.sample_female_mime,
-    sample_female_size: parseSize(row.sample_female_size),
-    sample_female_url: buildSampleUrl(row.sample_female_key),
+    samples: normalizeSamples(row),
     note: row.note,
     created_at:
       row.created_at instanceof Date
@@ -70,6 +113,16 @@ function mapNoteRow(row: SampleNoteRow): SampleNote {
   };
 }
 
+function toLegacyColumns(samples: VoiceSampleItem[]) {
+  const first = samples[0] ?? null;
+  return {
+    sample_key: first ? first.key : null,
+    sample_name: first ? first.name : null,
+    sample_mime: first ? first.mime : null,
+    sample_size: first ? first.size : null,
+  };
+}
+
 export async function listVoiceModels(query?: string): Promise<VoiceModel[]> {
   const sql = getSql();
   const trimmed = (query || "").trim();
@@ -89,6 +142,7 @@ export async function listVoiceModels(query?: string): Promise<VoiceModel[]> {
         sample_female_name,
         sample_female_mime,
         sample_female_size,
+        samples_json,
         note,
         created_at,
         updated_at
@@ -97,8 +151,7 @@ export async function listVoiceModels(query?: string): Promise<VoiceModel[]> {
         name ILIKE ${pattern}
         OR COALESCE(note, '') ILIKE ${pattern}
         OR COALESCE(link, '') ILIKE ${pattern}
-        OR COALESCE(sample_name, '') ILIKE ${pattern}
-        OR COALESCE(sample_female_name, '') ILIKE ${pattern}
+        OR COALESCE(samples_json::text, '') ILIKE ${pattern}
       ORDER BY updated_at DESC, created_at DESC
     `) as VoiceModelRow[];
     return rows.map(mapRow);
@@ -117,6 +170,7 @@ export async function listVoiceModels(query?: string): Promise<VoiceModel[]> {
       sample_female_name,
       sample_female_mime,
       sample_female_size,
+      samples_json,
       note,
       created_at,
       updated_at
@@ -142,6 +196,7 @@ export async function getVoiceModelById(id: string): Promise<VoiceModel | null> 
       sample_female_name,
       sample_female_mime,
       sample_female_size,
+      samples_json,
       note,
       created_at,
       updated_at
@@ -160,6 +215,9 @@ export async function createVoiceModel(
   input: CreateVoiceModelInput
 ): Promise<VoiceModel> {
   const sql = getSql();
+  const samples = input.samples ?? [];
+  const legacy = toLegacyColumns(samples);
+
   const rows = (await sql`
     INSERT INTO voice_models (
       name,
@@ -172,19 +230,21 @@ export async function createVoiceModel(
       sample_female_name,
       sample_female_mime,
       sample_female_size,
+      samples_json,
       note
     )
     VALUES (
       ${input.name},
       ${input.link ?? null},
-      ${input.sample_key ?? null},
-      ${input.sample_name ?? null},
-      ${input.sample_mime ?? null},
-      ${input.sample_size ?? null},
-      ${input.sample_female_key ?? null},
-      ${input.sample_female_name ?? null},
-      ${input.sample_female_mime ?? null},
-      ${input.sample_female_size ?? null},
+      ${legacy.sample_key},
+      ${legacy.sample_name},
+      ${legacy.sample_mime},
+      ${legacy.sample_size},
+      ${null},
+      ${null},
+      ${null},
+      ${null},
+      ${JSON.stringify(samples)}::jsonb,
       ${input.note ?? null}
     )
     RETURNING
@@ -199,6 +259,7 @@ export async function createVoiceModel(
       sample_female_name,
       sample_female_mime,
       sample_female_size,
+      samples_json,
       note,
       created_at,
       updated_at
@@ -212,8 +273,7 @@ export async function updateVoiceModel(
   input: UpdateVoiceModelInput
 ): Promise<{
   updated: VoiceModel;
-  previousSampleKey: string | null;
-  previousFemaleSampleKey: string | null;
+  removedSampleKeys: string[];
 } | null> {
   const sql = getSql();
   const existing = await getVoiceModelById(id);
@@ -223,47 +283,28 @@ export async function updateVoiceModel(
 
   const nextName = input.name !== undefined ? input.name : existing.name;
   const nextLink = input.link !== undefined ? input.link : existing.link;
-  const nextSampleKey =
-    input.sample_key !== undefined ? input.sample_key : existing.sample_key;
-  const nextSampleName =
-    input.sample_name !== undefined ? input.sample_name : existing.sample_name;
-  const nextSampleMime =
-    input.sample_mime !== undefined ? input.sample_mime : existing.sample_mime;
-  const nextSampleSize =
-    input.sample_size !== undefined ? input.sample_size : existing.sample_size;
-
-  const nextFemaleKey =
-    input.sample_female_key !== undefined
-      ? input.sample_female_key
-      : existing.sample_female_key;
-  const nextFemaleName =
-    input.sample_female_name !== undefined
-      ? input.sample_female_name
-      : existing.sample_female_name;
-  const nextFemaleMime =
-    input.sample_female_mime !== undefined
-      ? input.sample_female_mime
-      : existing.sample_female_mime;
-  const nextFemaleSize =
-    input.sample_female_size !== undefined
-      ? input.sample_female_size
-      : existing.sample_female_size;
-
+  const nextSamples: VoiceSampleItem[] =
+    input.samples !== undefined
+      ? input.samples
+      : existing.samples.map(({ url: _url, ...rest }) => rest);
   const nextNote = input.note !== undefined ? input.note : existing.note;
+
+  const legacy = toLegacyColumns(nextSamples);
 
   const rows = (await sql`
     UPDATE voice_models
     SET
       name = ${nextName},
       link = ${nextLink},
-      sample_key = ${nextSampleKey},
-      sample_name = ${nextSampleName},
-      sample_mime = ${nextSampleMime},
-      sample_size = ${nextSampleSize},
-      sample_female_key = ${nextFemaleKey},
-      sample_female_name = ${nextFemaleName},
-      sample_female_mime = ${nextFemaleMime},
-      sample_female_size = ${nextFemaleSize},
+      sample_key = ${legacy.sample_key},
+      sample_name = ${legacy.sample_name},
+      sample_mime = ${legacy.sample_mime},
+      sample_size = ${legacy.sample_size},
+      sample_female_key = ${null},
+      sample_female_name = ${null},
+      sample_female_mime = ${null},
+      sample_female_size = ${null},
+      samples_json = ${JSON.stringify(nextSamples)}::jsonb,
       note = ${nextNote},
       updated_at = NOW()
     WHERE id = ${id}::uuid
@@ -279,6 +320,7 @@ export async function updateVoiceModel(
       sample_female_name,
       sample_female_mime,
       sample_female_size,
+      samples_json,
       note,
       created_at,
       updated_at
@@ -288,34 +330,38 @@ export async function updateVoiceModel(
     return null;
   }
 
+  const nextKeys = new Set(nextSamples.map((s) => s.key));
+  const removedSampleKeys = existing.samples
+    .map((s) => s.key)
+    .filter((key) => !nextKeys.has(key));
+
   return {
     updated: mapRow(rows[0]),
-    previousSampleKey: existing.sample_key,
-    previousFemaleSampleKey: existing.sample_female_key,
+    removedSampleKeys,
   };
 }
 
 export async function deleteVoiceModel(id: string): Promise<{
-  deletedSampleKey: string | null;
-  deletedFemaleSampleKey: string | null;
+  deletedSampleKeys: string[];
 } | null> {
   const sql = getSql();
+  const existing = await getVoiceModelById(id);
+  if (!existing) {
+    return null;
+  }
+
   const rows = (await sql`
     DELETE FROM voice_models
     WHERE id = ${id}::uuid
-    RETURNING sample_key, sample_female_key
-  `) as Array<{
-    sample_key: string | null;
-    sample_female_key: string | null;
-  }>;
+    RETURNING id
+  `) as Array<{ id: string }>;
 
   if (rows.length === 0) {
     return null;
   }
 
   return {
-    deletedSampleKey: rows[0].sample_key,
-    deletedFemaleSampleKey: rows[0].sample_female_key,
+    deletedSampleKeys: existing.samples.map((s) => s.key),
   };
 }
 

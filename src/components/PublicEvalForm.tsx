@@ -11,6 +11,7 @@ import {
   Send,
 } from "lucide-react";
 import type { EvalScoresMap, PublicEvalFormData } from "@/lib/types";
+import { getSampleTags } from "@/lib/format";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
@@ -216,30 +217,22 @@ export function PublicEvalForm({ form }: PublicEvalFormProps) {
                 </h2>
               </div>
 
-              {model.sample_url || model.sample_female_url ? (
+              {model.samples.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  {model.sample_url ? (
-                    <AudioPlayer
-                      src={model.sample_url}
-                      label="Nam"
-                      fileName={model.sample_name}
-                      fileSize={model.sample_size}
-                      audioId={`eval-male-${model.key}`}
-                      activeAudioId={activeAudioId}
-                      onActivate={setActiveAudioId}
-                    />
-                  ) : null}
-                  {model.sample_female_url ? (
-                    <AudioPlayer
-                      src={model.sample_female_url}
-                      label="Nữ"
-                      fileName={model.sample_female_name}
-                      fileSize={model.sample_female_size}
-                      audioId={`eval-female-${model.key}`}
-                      activeAudioId={activeAudioId}
-                      onActivate={setActiveAudioId}
-                    />
-                  ) : null}
+                  {model.samples.map((sample) =>
+                    sample.url ? (
+                      <AudioPlayer
+                        key={sample.id}
+                        src={sample.url}
+                        tags={getSampleTags(sample)}
+                        fileName={sample.name}
+                        fileSize={sample.size}
+                        audioId={`eval-${model.key}-${sample.id}`}
+                        activeAudioId={activeAudioId}
+                        onActivate={setActiveAudioId}
+                      />
+                    ) : null
+                  )}
                 </div>
               ) : (
                 <span className="text-xs text-[var(--text-faint)]">

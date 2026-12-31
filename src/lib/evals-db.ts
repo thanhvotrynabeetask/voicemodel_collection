@@ -215,12 +215,7 @@ export async function getPublicEvalFormByToken(
 
   let modelsWithAudio: EvalModelWithAudio[] = models.map((m) => ({
     ...m,
-    sample_url: null,
-    sample_name: null,
-    sample_size: null,
-    sample_female_url: null,
-    sample_female_name: null,
-    sample_female_size: null,
+    samples: [],
     link: null,
   }));
 
@@ -238,12 +233,7 @@ export async function getPublicEvalFormByToken(
       return {
         ...m,
         voice_model_id: matched ? matched.id : m.voice_model_id,
-        sample_url: matched?.sample_url ?? null,
-        sample_name: matched?.sample_name ?? null,
-        sample_size: matched?.sample_size ?? null,
-        sample_female_url: matched?.sample_female_url ?? null,
-        sample_female_name: matched?.sample_female_name ?? null,
-        sample_female_size: matched?.sample_female_size ?? null,
+        samples: matched?.samples ?? [],
         link: matched?.link ?? null,
       };
     });

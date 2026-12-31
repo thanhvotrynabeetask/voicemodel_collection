@@ -10,7 +10,7 @@ import {
   Music,
 } from "lucide-react";
 import type { SampleNote, VoiceModel } from "@/lib/types";
-import { getDisplayHost } from "@/lib/format";
+import { getDisplayHost, getSampleTags } from "@/lib/format";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { NoteDetailModal } from "@/components/NoteDetailModal";
 import { PublicSampleNotesCard } from "@/components/PublicSampleNotesCard";
@@ -40,7 +40,12 @@ export function PublicModelTable({
         item.name.toLowerCase().includes(q) ||
         (item.note ?? "").toLowerCase().includes(q) ||
         (item.link ?? "").toLowerCase().includes(q) ||
-        (item.sample_name ?? "").toLowerCase().includes(q)
+        item.samples.some((s) => {
+          const tags = getSampleTags(s).join(" ").toLowerCase();
+          return (
+            s.name.toLowerCase().includes(q) || tags.includes(q)
+          );
+        })
       );
     });
   }, [initialModels, searchQuery]);
@@ -171,30 +176,22 @@ export function PublicModelTable({
                       </td>
 
                       <td className="px-5 py-4 align-middle">
-                        {model.sample_url || model.sample_female_url ? (
+                        {model.samples.length > 0 ? (
                           <div className="space-y-2">
-                            {model.sample_url ? (
-                              <AudioPlayer
-                                src={model.sample_url}
-                                label="Nam"
-                                fileName={model.sample_name}
-                                fileSize={model.sample_size}
-                                audioId={`desktop-male-${model.id}`}
-                                activeAudioId={activeAudioId}
-                                onActivate={setActiveAudioId}
-                              />
-                            ) : null}
-                            {model.sample_female_url ? (
-                              <AudioPlayer
-                                src={model.sample_female_url}
-                                label="Nữ"
-                                fileName={model.sample_female_name}
-                                fileSize={model.sample_female_size}
-                                audioId={`desktop-female-${model.id}`}
-                                activeAudioId={activeAudioId}
-                                onActivate={setActiveAudioId}
-                              />
-                            ) : null}
+                            {model.samples.map((sample) =>
+                              sample.url ? (
+                                <AudioPlayer
+                                  key={sample.id}
+                                  src={sample.url}
+                                  tags={getSampleTags(sample)}
+                                  fileName={sample.name}
+                                  fileSize={sample.size}
+                                  audioId={`desktop-${sample.id}`}
+                                  activeAudioId={activeAudioId}
+                                  onActivate={setActiveAudioId}
+                                />
+                              ) : null
+                            )}
                           </div>
                         ) : (
                           <span className="text-xs text-[var(--text-faint)]">
@@ -260,30 +257,22 @@ export function PublicModelTable({
                   ) : null}
                 </div>
 
-                {model.sample_url || model.sample_female_url ? (
+                {model.samples.length > 0 ? (
                   <div className="space-y-2">
-                    {model.sample_url ? (
-                      <AudioPlayer
-                        src={model.sample_url}
-                        label="Nam"
-                        fileName={model.sample_name}
-                        fileSize={model.sample_size}
-                        audioId={`mobile-male-${model.id}`}
-                        activeAudioId={activeAudioId}
-                        onActivate={setActiveAudioId}
-                      />
-                    ) : null}
-                    {model.sample_female_url ? (
-                      <AudioPlayer
-                        src={model.sample_female_url}
-                        label="Nữ"
-                        fileName={model.sample_female_name}
-                        fileSize={model.sample_female_size}
-                        audioId={`mobile-female-${model.id}`}
-                        activeAudioId={activeAudioId}
-                        onActivate={setActiveAudioId}
-                      />
-                    ) : null}
+                    {model.samples.map((sample) =>
+                      sample.url ? (
+                        <AudioPlayer
+                          key={sample.id}
+                          src={sample.url}
+                          tags={getSampleTags(sample)}
+                          fileName={sample.name}
+                          fileSize={sample.size}
+                          audioId={`mobile-${sample.id}`}
+                          activeAudioId={activeAudioId}
+                          onActivate={setActiveAudioId}
+                        />
+                      ) : null
+                    )}
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--text-faint)]">Chưa có mẫu giọng</p>

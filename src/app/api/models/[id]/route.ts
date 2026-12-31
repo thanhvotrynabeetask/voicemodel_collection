@@ -79,16 +79,8 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const oldKey = result.previousSampleKey;
-    const newKey = result.updated.sample_key;
-    if (oldKey && oldKey !== newKey) {
+    for (const oldKey of result.removedSampleKeys) {
       await deleteSampleObject(oldKey);
-    }
-
-    const oldFemaleKey = result.previousFemaleSampleKey;
-    const newFemaleKey = result.updated.sample_female_key;
-    if (oldFemaleKey && oldFemaleKey !== newFemaleKey) {
-      await deleteSampleObject(oldFemaleKey);
     }
 
     return NextResponse.json({ model: result.updated });
@@ -120,11 +112,8 @@ export async function DELETE(_request: Request, context: RouteContext) {
       );
     }
 
-    if (result.deletedSampleKey) {
-      await deleteSampleObject(result.deletedSampleKey);
-    }
-    if (result.deletedFemaleSampleKey) {
-      await deleteSampleObject(result.deletedFemaleSampleKey);
+    for (const key of result.deletedSampleKeys) {
+      await deleteSampleObject(key);
     }
 
     return NextResponse.json({ ok: true });

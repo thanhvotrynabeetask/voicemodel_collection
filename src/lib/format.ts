@@ -33,3 +33,16 @@ export function formatRelativeDate(isoDate: string): string {
     return "";
   }
 }
+
+export function getSampleTags(sample: {
+  gender?: "nam" | "nu" | null;
+  region?: "bac" | "trung" | "nam" | null;
+}): string[] {
+  const tags: string[] = [];
+  if (sample.gender === "nam") tags.push("Nam");
+  if (sample.gender === "nu") tags.push("Nữ");
+  if (sample.region === "bac") tags.push("Bắc");
+  if (sample.region === "trung") tags.push("Trung");
+  if (sample.region === "nam") tags.push("Miền Nam");
+  return tags;
+}

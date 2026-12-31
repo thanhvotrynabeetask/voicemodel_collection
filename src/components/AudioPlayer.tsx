@@ -7,6 +7,7 @@ import { formatDuration, formatFileSize } from "@/lib/format";
 interface AudioPlayerProps {
   src: string;
   label?: string;
+  tags?: string[];
   fileName?: string | null;
   fileSize?: number | null;
   activeAudioId: string | null;
@@ -33,6 +34,7 @@ function getMediaErrorMessage(mediaError: MediaError | null): string {
 export function AudioPlayer({
   src,
   label,
+  tags,
   fileName,
   fileSize,
   activeAudioId,
@@ -210,8 +212,17 @@ export function AudioPlayer({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)] mb-1">
-            <div className="flex min-w-0 items-center gap-1.5">
-              {label ? (
+            <div className="flex min-w-0 items-center gap-1">
+              {tags && tags.length > 0 ? (
+                tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="shrink-0 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]"
+                  >
+                    {tag}
+                  </span>
+                ))
+              ) : label ? (
                 <span className="shrink-0 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]">
                   {label}
                 </span>

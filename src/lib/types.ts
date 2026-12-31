@@ -1,3 +1,20 @@
+export type SampleGender = "nam" | "nu";
+export type SampleRegion = "bac" | "trung" | "nam";
+
+export interface VoiceSampleItem {
+  id: string;
+  key: string;
+  name: string;
+  mime: string | null;
+  size: number | null;
+  gender: SampleGender | null;
+  region: SampleRegion | null;
+}
+
+export interface VoiceSample extends VoiceSampleItem {
+  url: string | null;
+}
+
 export interface VoiceModelRow {
   id: string;
   name: string;
@@ -10,6 +27,7 @@ export interface VoiceModelRow {
   sample_female_name: string | null;
   sample_female_mime: string | null;
   sample_female_size: string | number | null;
+  samples_json?: VoiceSampleItem[] | null;
   note: string | null;
   created_at: string | Date;
   updated_at: string | Date;
@@ -19,16 +37,7 @@ export interface VoiceModel {
   id: string;
   name: string;
   link: string | null;
-  sample_key: string | null;
-  sample_name: string | null;
-  sample_mime: string | null;
-  sample_size: number | null;
-  sample_url: string | null;
-  sample_female_key: string | null;
-  sample_female_name: string | null;
-  sample_female_mime: string | null;
-  sample_female_size: number | null;
-  sample_female_url: string | null;
+  samples: VoiceSample[];
   note: string | null;
   created_at: string;
   updated_at: string;
@@ -37,28 +46,14 @@ export interface VoiceModel {
 export interface CreateVoiceModelInput {
   name: string;
   link?: string | null;
-  sample_key?: string | null;
-  sample_name?: string | null;
-  sample_mime?: string | null;
-  sample_size?: number | null;
-  sample_female_key?: string | null;
-  sample_female_name?: string | null;
-  sample_female_mime?: string | null;
-  sample_female_size?: number | null;
+  samples?: VoiceSampleItem[];
   note?: string | null;
 }
 
 export interface UpdateVoiceModelInput {
   name?: string;
   link?: string | null;
-  sample_key?: string | null;
-  sample_name?: string | null;
-  sample_mime?: string | null;
-  sample_size?: number | null;
-  sample_female_key?: string | null;
-  sample_female_name?: string | null;
-  sample_female_mime?: string | null;
-  sample_female_size?: number | null;
+  samples?: VoiceSampleItem[];
   note?: string | null;
 }
 
@@ -100,12 +95,7 @@ export interface EvalModelItem {
 }
 
 export interface EvalModelWithAudio extends EvalModelItem {
-  sample_url: string | null;
-  sample_name: string | null;
-  sample_size: number | null;
-  sample_female_url: string | null;
-  sample_female_name: string | null;
-  sample_female_size: number | null;
+  samples: VoiceSample[];
   link: string | null;
 }
 
