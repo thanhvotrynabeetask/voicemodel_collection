@@ -290,7 +290,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                             src={model.sample_url}
                             fileName={model.sample_name}
                             fileSize={model.sample_size}
-                            audioId={model.id}
+                            audioId={`desktop-${model.id}`}
                             activeAudioId={activeAudioId}
                             onActivate={setActiveAudioId}
                           />
@@ -414,7 +414,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                     src={model.sample_url}
                     fileName={model.sample_name}
                     fileSize={model.sample_size}
-                    audioId={model.id}
+                    audioId={`mobile-${model.id}`}
                     activeAudioId={activeAudioId}
                     onActivate={setActiveAudioId}
                   />
