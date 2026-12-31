@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Lock, ArrowRight, Loader2, AlertCircle } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface PinGateProps {
   message?: string | null;
@@ -47,22 +48,25 @@ export function PinGate({ message, onSuccess }: PinGateProps) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-12">
+    <div className="relative flex min-h-screen items-center justify-center px-4 py-12">
+      <div className="absolute right-5 top-5">
+        <ThemeToggle />
+      </div>
       <div className="neu-card w-full max-w-sm rounded-3xl p-8">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="neu-inset mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[#b8653f]">
+          <div className="neu-inset mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[var(--accent)]">
             <Lock className="h-6 w-6" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[#332c25]">
+          <h1 className="text-xl font-bold tracking-tight text-[var(--text-main)]">
             Xác thực quản trị
           </h1>
-          <p className="mt-1.5 text-sm text-[#6e6357]">
+          <p className="mt-1.5 text-sm text-[var(--text-muted)]">
             Nhập mã PIN để tiếp tục chỉnh sửa danh sách
           </p>
         </div>
 
         {message ? (
-          <div className="mb-4 flex items-start gap-2 rounded-2xl bg-[#f5e6dc] px-3.5 py-2.5 text-xs text-[#8a4526]">
+          <div className="mb-4 flex items-start gap-2 rounded-2xl bg-[var(--accent-soft)] px-3.5 py-2.5 text-xs text-[var(--accent-soft-text)]">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{message}</span>
           </div>
@@ -72,7 +76,7 @@ export function PinGate({ message, onSuccess }: PinGateProps) {
           <div>
             <label
               htmlFor="admin-pin-input"
-              className="mb-2 block text-xs font-medium text-[#5c5145]"
+              className="mb-2 block text-xs font-medium text-[var(--text-secondary)]"
             >
               Mã PIN
             </label>
@@ -95,7 +99,7 @@ export function PinGate({ message, onSuccess }: PinGateProps) {
           {error ? (
             <p
               role="alert"
-              className="flex items-center justify-center gap-1.5 text-xs font-medium text-[#b5453b]"
+              className="flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--danger)]"
             >
               <AlertCircle className="h-3.5 w-3.5" />
               {error}

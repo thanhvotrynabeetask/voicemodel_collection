@@ -22,6 +22,7 @@ import { NoteDetailModal } from "@/components/NoteDetailModal";
 import { ModelFormModal } from "@/components/ModelFormModal";
 import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
 import { PinGate } from "@/components/PinGate";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface AdminWorkspaceProps {
   initialModels: VoiceModel[];
@@ -142,32 +143,33 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
       {/* Header */}
       <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <div className="neu-card-sm flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl text-[#b8653f]">
+          <div className="neu-card-sm flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl text-[var(--accent)]">
             <AudioLines className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#332c25] sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-main)] sm:text-3xl">
               Quản lý Voice Models
             </h1>
-            <p className="mt-1 text-sm text-[#6e6357]">
+            <p className="mt-1 text-sm text-[var(--text-muted)]">
               Chế độ quản trị • {models.length} model trong kho
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <ThemeToggle />
           <Link
             href="/"
-            className="neu-button inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-medium text-[#5c5145]"
+            className="neu-button inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)]"
           >
-            <Eye className="h-3.5 w-3.5 text-[#b8653f]" />
+            <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
             Xem bản công khai
           </Link>
           <button
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="neu-button inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-medium text-[#8a4526] cursor-pointer disabled:opacity-50"
+            className="neu-button inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-medium text-[var(--accent-soft-text)] cursor-pointer disabled:opacity-50"
           >
             <LogOut className="h-3.5 w-3.5" />
             Đăng xuất
@@ -178,7 +180,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
       {/* Toolbar */}
       <section className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full max-w-md">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#837769]" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-subtle)]" />
           <input
             type="text"
             value={searchQuery}
@@ -192,7 +194,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
               type="button"
               onClick={() => setSearchQuery("")}
               aria-label="Xóa từ khóa tìm kiếm"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#837769] hover:text-[#332c25] cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-subtle)] hover:text-[var(--text-main)] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -212,15 +214,15 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
       {/* Content */}
       {filteredModels.length === 0 ? (
         <div className="neu-card rounded-3xl px-6 py-16 text-center">
-          <div className="neu-inset mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[#a18c78]">
+          <div className="neu-inset mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[var(--text-subtle)]">
             <AudioLines className="h-6 w-6" />
           </div>
-          <h2 className="text-base font-semibold text-[#3d352d]">
+          <h2 className="text-base font-semibold text-[var(--text-strong)]">
             {searchQuery
               ? "Không tìm thấy model phù hợp"
               : "Chưa có Voice Model nào"}
           </h2>
-          <p className="mt-1.5 text-sm text-[#6e6357]">
+          <p className="mt-1.5 text-sm text-[var(--text-muted)]">
             {searchQuery
               ? "Thử thay đổi từ khóa tìm kiếm khác."
               : 'Nhấn "Thêm model" để bắt đầu lưu trữ.'}
@@ -233,32 +235,32 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#dfd6c8]">
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[20%]">
+                  <tr className="border-b border-[var(--border-subtle)]">
+                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[20%]">
                       Tên Model
                     </th>
-                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[17%]">
+                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[17%]">
                       Link nguồn
                     </th>
-                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[28%]">
+                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[28%]">
                       Mẫu giọng
                     </th>
-                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[23%]">
+                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[23%]">
                       Ghi chú
                     </th>
-                    <th className="px-5 py-4 text-right text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[12%]">
+                    <th className="px-5 py-4 text-right text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[12%]">
                       Thao tác
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e4dbce]">
+                <tbody className="divide-y divide-[var(--border-divider)]">
                   {filteredModels.map((model) => (
                     <tr
                       key={model.id}
-                      className="transition-colors hover:bg-[#f4efe7]/65"
+                      className="transition-colors hover:bg-[var(--surface-hover)]"
                     >
                       <td className="px-6 py-4 align-middle">
-                        <div className="font-semibold text-[#332c25] break-words">
+                        <div className="font-semibold text-[var(--text-main)] break-words">
                           {model.name}
                         </div>
                       </td>
@@ -269,7 +271,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                             href={model.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="neu-button inline-flex max-w-[175px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[#8f4c2d]"
+                            className="neu-button inline-flex max-w-[175px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[var(--accent-text)]"
                             title={model.link}
                           >
                             <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -278,7 +280,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                             </span>
                           </a>
                         ) : (
-                          <span className="text-xs text-[#9a8e81]">—</span>
+                          <span className="text-xs text-[var(--text-faint)]">—</span>
                         )}
                       </td>
 
@@ -293,7 +295,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                             onActivate={setActiveAudioId}
                           />
                         ) : (
-                          <span className="text-xs text-[#9a8e81]">
+                          <span className="text-xs text-[var(--text-faint)]">
                             Chưa có mẫu giọng
                           </span>
                         )}
@@ -302,7 +304,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                       <td className="px-4 py-4 align-middle">
                         {model.note ? (
                           <div className="space-y-1.5">
-                            <p className="line-clamp-2 text-sm leading-relaxed text-[#4f453b] whitespace-pre-wrap break-words">
+                            <p className="line-clamp-2 text-sm leading-relaxed text-[var(--text-body)] whitespace-pre-wrap break-words">
                               {model.note}
                             </p>
                             {model.note.length > 65 ||
@@ -315,7 +317,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                                     note: model.note ?? "",
                                   })
                                 }
-                                className="inline-flex items-center gap-1 text-xs font-medium text-[#b8653f] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
                               >
                                 <FileText className="h-3 w-3" />
                                 Xem đầy đủ
@@ -323,7 +325,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                             ) : null}
                           </div>
                         ) : (
-                          <span className="text-xs text-[#9a8e81]">—</span>
+                          <span className="text-xs text-[var(--text-faint)]">—</span>
                         )}
                       </td>
 
@@ -336,7 +338,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                             }
                             aria-label={`Sửa ${model.name}`}
                             title="Sửa"
-                            className="neu-button flex h-9 w-9 items-center justify-center rounded-xl text-[#5c5145] hover:text-[#b8653f] cursor-pointer"
+                            className="neu-button flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
@@ -348,7 +350,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                             }}
                             aria-label={`Xóa ${model.name}`}
                             title="Xóa"
-                            className="neu-button flex h-9 w-9 items-center justify-center rounded-xl text-[#b5453b] cursor-pointer"
+                            className="neu-button flex h-9 w-9 items-center justify-center rounded-xl text-[var(--danger)] cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -369,7 +371,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                 className="neu-card rounded-3xl p-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-base font-semibold text-[#332c25] break-words">
+                  <h2 className="text-base font-semibold text-[var(--text-main)] break-words">
                     {model.name}
                   </h2>
                   <div className="flex shrink-0 items-center gap-2">
@@ -377,7 +379,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                       type="button"
                       onClick={() => setFormState({ mode: "edit", model })}
                       aria-label={`Sửa ${model.name}`}
-                      className="neu-button flex h-8 w-8 items-center justify-center rounded-xl text-[#5c5145] cursor-pointer"
+                      className="neu-button flex h-8 w-8 items-center justify-center rounded-xl text-[var(--text-secondary)] cursor-pointer"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -388,7 +390,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                         setDeleteTarget(model);
                       }}
                       aria-label={`Xóa ${model.name}`}
-                      className="neu-button flex h-8 w-8 items-center justify-center rounded-xl text-[#b5453b] cursor-pointer"
+                      className="neu-button flex h-8 w-8 items-center justify-center rounded-xl text-[var(--danger)] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -400,7 +402,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                     href={model.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="neu-button inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[#8f4c2d]"
+                    className="neu-button inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[var(--accent-text)]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     {getDisplayHost(model.link)}
@@ -417,12 +419,12 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                     onActivate={setActiveAudioId}
                   />
                 ) : (
-                  <p className="text-xs text-[#9a8e81]">Chưa có mẫu giọng</p>
+                  <p className="text-xs text-[var(--text-faint)]">Chưa có mẫu giọng</p>
                 )}
 
                 {model.note ? (
-                  <div className="border-t border-[#e1d8cb] pt-3">
-                    <p className="line-clamp-3 text-sm leading-relaxed text-[#4f453b] whitespace-pre-wrap break-words">
+                  <div className="border-t border-[var(--border-divider)] pt-3">
+                    <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-body)] whitespace-pre-wrap break-words">
                       {model.note}
                     </p>
                     {model.note.length > 65 || model.note.includes("\n") ? (
@@ -434,7 +436,7 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                             note: model.note ?? "",
                           })
                         }
-                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#b8653f] hover:underline cursor-pointer"
+                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
                       >
                         <FileText className="h-3 w-3" />
                         Xem đầy đủ

@@ -27,16 +27,16 @@ export default async function EditPage() {
     return (
       <main className="mx-auto flex min-h-screen max-w-xl items-center justify-center px-4 py-12">
         <div className="neu-card w-full rounded-3xl p-8 text-center">
-          <h1 className="text-xl font-bold text-[#332c25]">
+          <h1 className="text-xl font-bold text-[var(--text-main)]">
             Chưa kết nối được cơ sở dữ liệu
           </h1>
-          <p className="mt-2 text-sm text-[#6e6357]">
+          <p className="mt-2 text-sm text-[var(--text-muted)]">
             Vui lòng kiểm tra biến môi trường{" "}
-            <code className="rounded bg-[#e3dad0] px-1.5 py-0.5 text-xs">
+            <code className="rounded bg-[var(--code-bg)] px-1.5 py-0.5 text-xs">
               DATABASE_URL
             </code>{" "}
             và đảm bảo bảng{" "}
-            <code className="rounded bg-[#e3dad0] px-1.5 py-0.5 text-xs">
+            <code className="rounded bg-[var(--code-bg)] px-1.5 py-0.5 text-xs">
               voice_models
             </code>{" "}
             đã được khởi tạo.

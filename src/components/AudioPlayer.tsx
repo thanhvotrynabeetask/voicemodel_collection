@@ -119,7 +119,7 @@ export function AudioPlayer({
           disabled={error}
           aria-label={isPlaying ? "Tạm dừng âm thanh" : "Nghe thử âm thanh"}
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-            isPlaying ? "neu-button-accent" : "neu-button text-[#8f4c2d]"
+            isPlaying ? "neu-button-accent" : "neu-button text-[var(--accent-text)]"
           }`}
         >
           {isPlaying ? (
@@ -130,13 +130,13 @@ export function AudioPlayer({
         </button>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[#6e6357] mb-1">
-            <span className="truncate font-medium text-[#3d352d]" title={fileName || undefined}>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)] mb-1">
+            <span className="truncate font-medium text-[var(--text-strong)]" title={fileName || undefined}>
               {fileName || "Mẫu giọng"}
             </span>
             <span className="shrink-0 tabular-nums">
               {error ? (
-                <span className="inline-flex items-center gap-1 text-[#b5453b]">
+                <span className="inline-flex items-center gap-1 text-[var(--danger)]">
                   <AlertCircle className="h-3 w-3" />
                   Lỗi
                 </span>
@@ -147,9 +147,9 @@ export function AudioPlayer({
           </div>
 
           <div className="relative h-2 flex items-center">
-            <div className="w-full h-1.5 rounded-full bg-[#dcd3c5] overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#b8653f] transition-[width] duration-100"
+                className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-100"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -169,7 +169,7 @@ export function AudioPlayer({
       </div>
 
       {fileSize ? (
-        <div className="mt-1 flex items-center gap-1 pl-10 text-[10px] text-[#837769]">
+        <div className="mt-1 flex items-center gap-1 pl-10 text-[10px] text-[var(--text-subtle)]">
           <Volume2 className="h-3 w-3" />
           <span>{formatFileSize(fileSize)}</span>
         </div>

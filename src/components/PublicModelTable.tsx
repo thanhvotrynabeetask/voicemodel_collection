@@ -13,6 +13,7 @@ import type { VoiceModel } from "@/lib/types";
 import { getDisplayHost } from "@/lib/format";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { NoteDetailModal } from "@/components/NoteDetailModal";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface PublicModelTableProps {
   initialModels: VoiceModel[];
@@ -44,29 +45,32 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
       {/* Header */}
       <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex items-center gap-4">
-          <div className="neu-card-sm flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl text-[#b8653f]">
+          <div className="neu-card-sm flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl text-[var(--accent)]">
             <AudioLines className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#332c25] sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-main)] sm:text-3xl">
               Voice Models Collection
             </h1>
-            <p className="mt-1 text-sm text-[#6e6357]">
+            <p className="mt-1 text-sm text-[var(--text-muted)]">
               Kho lưu trữ & nghe thử mẫu giọng nói tổng hợp
             </p>
           </div>
         </div>
 
-        <div className="neu-inset inline-flex self-start items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#5c5145] sm:self-auto">
-          <Music className="h-3.5 w-3.5 text-[#b8653f]" />
-          <span>{initialModels.length} model</span>
+        <div className="flex items-center gap-3 self-start sm:self-auto">
+          <div className="neu-inset inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[var(--text-secondary)]">
+            <Music className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>{initialModels.length} model</span>
+          </div>
+          <ThemeToggle />
         </div>
       </header>
 
       {/* Search bar */}
       <section className="mb-6">
         <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#837769]" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-subtle)]" />
           <input
             type="text"
             value={searchQuery}
@@ -80,7 +84,7 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
               type="button"
               onClick={() => setSearchQuery("")}
               aria-label="Xóa từ khóa tìm kiếm"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#837769] hover:text-[#332c25] cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-subtle)] hover:text-[var(--text-main)] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -91,15 +95,15 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
       {/* Content */}
       {filteredModels.length === 0 ? (
         <div className="neu-card rounded-3xl px-6 py-16 text-center">
-          <div className="neu-inset mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[#a18c78]">
+          <div className="neu-inset mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[var(--text-subtle)]">
             <AudioLines className="h-6 w-6" />
           </div>
-          <h2 className="text-base font-semibold text-[#3d352d]">
+          <h2 className="text-base font-semibold text-[var(--text-strong)]">
             {searchQuery
               ? "Không tìm thấy model phù hợp"
               : "Chưa có Voice Model nào"}
           </h2>
-          <p className="mt-1.5 text-sm text-[#6e6357]">
+          <p className="mt-1.5 text-sm text-[var(--text-muted)]">
             {searchQuery
               ? "Thử thay đổi từ khóa tìm kiếm khác."
               : "Danh sách sẽ hiển thị tại đây khi có dữ liệu."}
@@ -112,29 +116,29 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#dfd6c8]">
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[22%]">
+                  <tr className="border-b border-[var(--border-subtle)]">
+                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[22%]">
                       Tên Model
                     </th>
-                    <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[20%]">
+                    <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[20%]">
                       Link nguồn
                     </th>
-                    <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[30%]">
+                    <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[30%]">
                       Mẫu giọng
                     </th>
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[#6e6357] w-[28%]">
+                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[28%]">
                       Ghi chú
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e4dbce]">
+                <tbody className="divide-y divide-[var(--border-divider)]">
                   {filteredModels.map((model) => (
                     <tr
                       key={model.id}
-                      className="transition-colors hover:bg-[#f4efe7]/65"
+                      className="transition-colors hover:bg-[var(--surface-hover)]"
                     >
                       <td className="px-6 py-4 align-middle">
-                        <div className="font-semibold text-[#332c25] break-words">
+                        <div className="font-semibold text-[var(--text-main)] break-words">
                           {model.name}
                         </div>
                       </td>
@@ -145,7 +149,7 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                             href={model.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="neu-button inline-flex max-w-[200px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[#8f4c2d]"
+                            className="neu-button inline-flex max-w-[200px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[var(--accent-text)]"
                             title={model.link}
                           >
                             <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -154,7 +158,7 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                             </span>
                           </a>
                         ) : (
-                          <span className="text-xs text-[#9a8e81]">—</span>
+                          <span className="text-xs text-[var(--text-faint)]">—</span>
                         )}
                       </td>
 
@@ -169,7 +173,7 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                             onActivate={setActiveAudioId}
                           />
                         ) : (
-                          <span className="text-xs text-[#9a8e81]">
+                          <span className="text-xs text-[var(--text-faint)]">
                             Chưa có mẫu giọng
                           </span>
                         )}
@@ -178,7 +182,7 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                       <td className="px-6 py-4 align-middle">
                         {model.note ? (
                           <div className="space-y-1.5">
-                            <p className="line-clamp-2 text-sm leading-relaxed text-[#4f453b] whitespace-pre-wrap break-words">
+                            <p className="line-clamp-2 text-sm leading-relaxed text-[var(--text-body)] whitespace-pre-wrap break-words">
                               {model.note}
                             </p>
                             {model.note.length > 75 || model.note.includes("\n") ? (
@@ -190,7 +194,7 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                                     note: model.note ?? "",
                                   })
                                 }
-                                className="inline-flex items-center gap-1 text-xs font-medium text-[#b8653f] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
                               >
                                 <FileText className="h-3 w-3" />
                                 Xem đầy đủ
@@ -198,7 +202,7 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                             ) : null}
                           </div>
                         ) : (
-                          <span className="text-xs text-[#9a8e81]">—</span>
+                          <span className="text-xs text-[var(--text-faint)]">—</span>
                         )}
                       </td>
                     </tr>
@@ -216,7 +220,7 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                 className="neu-card rounded-3xl p-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-base font-semibold text-[#332c25] break-words">
+                  <h2 className="text-base font-semibold text-[var(--text-main)] break-words">
                     {model.name}
                   </h2>
                   {model.link ? (
@@ -224,7 +228,7 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                       href={model.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="neu-button inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#8f4c2d]"
+                      className="neu-button inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[var(--accent-text)]"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       Nguồn
@@ -242,12 +246,12 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                     onActivate={setActiveAudioId}
                   />
                 ) : (
-                  <p className="text-xs text-[#9a8e81]">Chưa có mẫu giọng</p>
+                  <p className="text-xs text-[var(--text-faint)]">Chưa có mẫu giọng</p>
                 )}
 
                 {model.note ? (
-                  <div className="border-t border-[#e1d8cb] pt-3">
-                    <p className="line-clamp-3 text-sm leading-relaxed text-[#4f453b] whitespace-pre-wrap break-words">
+                  <div className="border-t border-[var(--border-divider)] pt-3">
+                    <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-body)] whitespace-pre-wrap break-words">
                       {model.note}
                     </p>
                     {model.note.length > 75 || model.note.includes("\n") ? (
@@ -259,7 +263,7 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                             note: model.note ?? "",
                           })
                         }
-                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#b8653f] hover:underline cursor-pointer"
+                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
                       >
                         <FileText className="h-3 w-3" />
                         Xem đầy đủ

@@ -28,7 +28,7 @@ export function DeleteConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2e261f]/35 backdrop-blur-[3px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay-bg)] backdrop-blur-[3px] p-4"
       onClick={() => {
         if (!deleting) onCancel();
       }}
@@ -42,17 +42,17 @@ export function DeleteConfirmModal({
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="neu-inset flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#b5453b]">
+            <div className="neu-inset flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--danger)]">
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
               <h2
                 id="delete-modal-title"
-                className="text-lg font-bold text-[#332c25]"
+                className="text-lg font-bold text-[var(--text-main)]"
               >
                 Xác nhận xóa
               </h2>
-              <p className="text-xs text-[#6e6357]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Hành động này không thể hoàn tác
               </p>
             </div>
@@ -62,20 +62,20 @@ export function DeleteConfirmModal({
             onClick={onCancel}
             disabled={deleting}
             aria-label="Đóng"
-            className="neu-button flex h-8 w-8 items-center justify-center rounded-full text-[#6e6357] cursor-pointer disabled:opacity-50"
+            className="neu-button flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] cursor-pointer disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <p className="text-sm leading-relaxed text-[#4f453b]">
+        <p className="text-sm leading-relaxed text-[var(--text-body)]">
           Bạn có chắc chắn muốn xóa model{" "}
-          <span className="font-semibold text-[#332c25]">{modelName}</span>{" "}
+          <span className="font-semibold text-[var(--text-main)]">{modelName}</span>{" "}
           cùng file âm thanh mẫu (nếu có)?
         </p>
 
         {error ? (
-          <p className="mt-3 rounded-xl bg-[#f7e3e0] px-3 py-2 text-xs font-medium text-[#b5453b]">
+          <p className="mt-3 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-xs font-medium text-[var(--danger)]">
             {error}
           </p>
         ) : null}
@@ -85,7 +85,7 @@ export function DeleteConfirmModal({
             type="button"
             onClick={onCancel}
             disabled={deleting}
-            className="neu-button rounded-2xl px-4 py-2 text-sm font-medium text-[#5c5145] cursor-pointer disabled:opacity-50"
+            className="neu-button rounded-2xl px-4 py-2 text-sm font-medium text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
           >
             Hủy
           </button>

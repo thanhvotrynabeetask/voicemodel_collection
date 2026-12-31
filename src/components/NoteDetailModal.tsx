@@ -20,7 +20,7 @@ export function NoteDetailModal({ title, note, onClose }: NoteDetailModalProps) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2e261f]/35 backdrop-blur-[3px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay-bg)] backdrop-blur-[3px] p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -32,16 +32,16 @@ export function NoteDetailModal({ title, note, onClose }: NoteDetailModalProps) 
       >
         <div className="flex items-start justify-between gap-4 mb-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="neu-inset flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#b8653f]">
+            <div className="neu-inset flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--accent)]">
               <FileText className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-[#837769]">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-subtle)]">
                 Ghi chú đầy đủ
               </p>
               <h2
                 id="note-modal-title"
-                className="truncate text-lg font-semibold text-[#332c25]"
+                className="truncate text-lg font-semibold text-[var(--text-main)]"
               >
                 {title}
               </h2>
@@ -51,14 +51,14 @@ export function NoteDetailModal({ title, note, onClose }: NoteDetailModalProps) 
             type="button"
             onClick={onClose}
             aria-label="Đóng ghi chú"
-            className="neu-button flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#6e6357] hover:text-[#332c25] cursor-pointer"
+            className="neu-button flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="neu-inset rounded-2xl p-4 max-h-[60vh] overflow-y-auto">
-          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#3d352d]">
+          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--text-strong)]">
             {note}
           </p>
         </div>
@@ -67,7 +67,7 @@ export function NoteDetailModal({ title, note, onClose }: NoteDetailModalProps) 
           <button
             type="button"
             onClick={onClose}
-            className="neu-button rounded-xl px-5 py-2 text-sm font-medium text-[#3d352d] cursor-pointer"
+            className="neu-button rounded-xl px-5 py-2 text-sm font-medium text-[var(--text-strong)] cursor-pointer"
           >
             Đóng
           </button>

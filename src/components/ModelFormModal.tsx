@@ -299,7 +299,7 @@ export function ModelFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2e261f]/35 backdrop-blur-[3px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay-bg)] backdrop-blur-[3px] p-4"
       onClick={() => {
         if (!submitting) onClose();
       }}
@@ -314,7 +314,7 @@ export function ModelFormModal({
         <div className="mb-5 flex items-center justify-between gap-4">
           <h2
             id="model-form-title"
-            className="text-xl font-bold tracking-tight text-[#332c25]"
+            className="text-xl font-bold tracking-tight text-[var(--text-main)]"
           >
             {mode === "create" ? "Thêm Voice Model" : "Sửa Voice Model"}
           </h2>
@@ -323,7 +323,7 @@ export function ModelFormModal({
             onClick={onClose}
             disabled={submitting}
             aria-label="Đóng biểu mẫu"
-            className="neu-button flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#6e6357] hover:text-[#332c25] cursor-pointer disabled:opacity-50"
+            className="neu-button flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
@@ -334,9 +334,9 @@ export function ModelFormModal({
           <div>
             <label
               htmlFor="vm-name"
-              className="mb-1.5 block text-xs font-semibold text-[#5c5145]"
+              className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]"
             >
-              Tên Model <span className="text-[#b5453b]">*</span>
+              Tên Model <span className="text-[var(--danger)]">*</span>
             </label>
             <input
               id="vm-name"
@@ -354,7 +354,7 @@ export function ModelFormModal({
           <div>
             <label
               htmlFor="vm-link"
-              className="mb-1.5 block text-xs font-semibold text-[#5c5145]"
+              className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]"
             >
               Link nguồn
             </label>
@@ -370,7 +370,7 @@ export function ModelFormModal({
 
           {/* 3. Audio Sample */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#5c5145]">
+            <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Mẫu giọng (tối đa 50 MB)
             </label>
 
@@ -386,12 +386,12 @@ export function ModelFormModal({
             {selectedFile ? (
               <div className="neu-inset flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <FileAudio className="h-5 w-5 shrink-0 text-[#b8653f]" />
+                  <FileAudio className="h-5 w-5 shrink-0 text-[var(--accent)]" />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#332c25]">
+                    <p className="truncate text-sm font-medium text-[var(--text-main)]">
                       {selectedFile.name}
                     </p>
-                    <p className="text-xs text-[#6e6357]">
+                    <p className="text-xs text-[var(--text-muted)]">
                       {formatFileSize(selectedFile.size)} • File mới sẽ tải lên
                       khi lưu
                     </p>
@@ -401,7 +401,7 @@ export function ModelFormModal({
                   type="button"
                   onClick={handleClearFile}
                   disabled={submitting}
-                  className="neu-button flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#b5453b] cursor-pointer disabled:opacity-50"
+                  className="neu-button flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[var(--danger)] cursor-pointer disabled:opacity-50"
                   title="Bỏ chọn file"
                 >
                   <X className="h-4 w-4" />
@@ -410,12 +410,12 @@ export function ModelFormModal({
             ) : existingSample ? (
               <div className="neu-inset flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <FileAudio className="h-5 w-5 shrink-0 text-[#8f4c2d]" />
+                  <FileAudio className="h-5 w-5 shrink-0 text-[var(--accent-text)]" />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#332c25]">
+                    <p className="truncate text-sm font-medium text-[var(--text-main)]">
                       {existingSample.name || "Mẫu giọng hiện tại"}
                     </p>
-                    <p className="text-xs text-[#6e6357]">
+                    <p className="text-xs text-[var(--text-muted)]">
                       {existingSample.size
                         ? formatFileSize(existingSample.size)
                         : "Đang lưu trên Neon Storage"}
@@ -427,7 +427,7 @@ export function ModelFormModal({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={submitting}
-                    className="neu-button rounded-xl px-3 py-1.5 text-xs font-medium text-[#5c5145] cursor-pointer disabled:opacity-50"
+                    className="neu-button rounded-xl px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
                   >
                     Thay file
                   </button>
@@ -436,7 +436,7 @@ export function ModelFormModal({
                     onClick={handleRemoveExisting}
                     disabled={submitting}
                     title="Gỡ file âm thanh"
-                    className="neu-button flex h-8 w-8 items-center justify-center rounded-xl text-[#b5453b] cursor-pointer disabled:opacity-50"
+                    className="neu-button flex h-8 w-8 items-center justify-center rounded-xl text-[var(--danger)] cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -447,11 +447,11 @@ export function ModelFormModal({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={submitting}
-                className="neu-button flex w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[#c7b9a5] px-4 py-5 text-sm text-[#5c5145] cursor-pointer disabled:opacity-50"
+                className="neu-button flex w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[var(--border-dashed)] px-4 py-5 text-sm text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
               >
-                <Upload className="h-5 w-5 text-[#b8653f]" />
+                <Upload className="h-5 w-5 text-[var(--accent)]" />
                 <span className="font-medium">Chọn file âm thanh để tải lên</span>
-                <span className="text-xs text-[#837769]">
+                <span className="text-xs text-[var(--text-subtle)]">
                   MP3, WAV, OGG, M4A, FLAC, WEBM • Tối đa 50 MB
                 </span>
               </button>
@@ -459,7 +459,7 @@ export function ModelFormModal({
 
             {uploadProgress !== null ? (
               <div className="mt-2.5 space-y-1">
-                <div className="flex justify-between text-xs text-[#6e6357]">
+                <div className="flex justify-between text-xs text-[var(--text-muted)]">
                   <span>Tiến độ tải lên</span>
                   <span className="tabular-nums font-medium">
                     {uploadProgress}%
@@ -467,7 +467,7 @@ export function ModelFormModal({
                 </div>
                 <div className="neu-inset h-2.5 w-full overflow-hidden rounded-full p-0.5">
                   <div
-                    className="h-full rounded-full bg-[#b8653f] transition-[width] duration-150"
+                    className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-150"
                     style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
@@ -479,7 +479,7 @@ export function ModelFormModal({
           <div>
             <label
               htmlFor="vm-note"
-              className="mb-1.5 block text-xs font-semibold text-[#5c5145]"
+              className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]"
             >
               Ghi chú
             </label>
@@ -497,7 +497,7 @@ export function ModelFormModal({
           {error ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-2xl bg-[#f7e3e0] px-3.5 py-2.5 text-xs font-medium text-[#b5453b]"
+              className="flex items-start gap-2 rounded-2xl bg-[var(--danger-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--danger)]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
@@ -509,7 +509,7 @@ export function ModelFormModal({
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="neu-button rounded-2xl px-5 py-2.5 text-sm font-medium text-[#5c5145] cursor-pointer disabled:opacity-50"
+              className="neu-button rounded-2xl px-5 py-2.5 text-sm font-medium text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
             >
               Hủy
             </button>
