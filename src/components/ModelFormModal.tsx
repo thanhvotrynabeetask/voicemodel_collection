@@ -20,6 +20,13 @@ interface ModelFormModalProps {
   onUnauthorized: () => void;
 }
 
+interface ExistingSample {
+  key: string;
+  name: string | null;
+  mime: string | null;
+  size: number | null;
+}
+
 const MAX_AUDIO_SIZE_BYTES = 50 * 1024 * 1024;
 const ACCEPTED_EXTENSIONS = ".mp3,.wav,.ogg,.m4a,.flac,.webm,audio/*";
 const ALLOWED_EXT_SET = new Set(["mp3", "wav", "ogg", "m4a", "flac", "webm"]);
@@ -28,6 +35,18 @@ function getExt(name: string): string {
   const idx = name.lastIndexOf(".");
   if (idx === -1) return "";
   return name.slice(idx + 1).toLowerCase();
+}
+
+function validateAudioFile(file: File): string | null {
+  if (file.size <= 0) return "File âm thanh rỗng.";
+  if (file.size > MAX_AUDIO_SIZE_BYTES) {
+    return "File âm thanh vượt quá giới hạn tối đa 50 MB.";
+  }
+  const ext = getExt(file.name);
+  if (!file.type.startsWith("audio/") && !ALLOWED_EXT_SET.has(ext)) {
+    return "Định dạng không hỗ trợ. Vui lòng chọn .mp3, .wav, .ogg, .m4a, .flac hoặc .webm.";
+  }
+  return null;
 }
 
 function uploadWithProgress(
@@ -72,6 +91,141 @@ function uploadWithProgress(
   });
 }
 
+interface SampleSlotInputProps {
+  label: string;
+  existingSample: ExistingSample | null;
+  selectedFile: File | null;
+  uploadProgress: number | null;
+  submitting: boolean;
+  onSelectFile: (file: File) => void;
+  onClearSelected: () => void;
+  onRemoveExisting: () => void;
+}
+
+function SampleSlotInput({
+  label,
+  existingSample,
+  selectedFile,
+  uploadProgress,
+  submitting,
+  onSelectFile,
+  onClearSelected,
+  onRemoveExisting,
+}: SampleSlotInputProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]">
+          {label}
+        </span>
+        <span className="text-[11px] text-[var(--text-subtle)]">
+          tối đa 50 MB
+        </span>
+      </div>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept={ACCEPTED_EXTENSIONS}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onSelectFile(file);
+          if (inputRef.current) inputRef.current.value = "";
+        }}
+        disabled={submitting}
+        className="hidden"
+      />
+
+      {selectedFile ? (
+        <div className="neu-inset flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <FileAudio className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-[var(--text-main)]">
+                {selectedFile.name}
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                {formatFileSize(selectedFile.size)} • Sẽ tải lên khi lưu
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClearSelected}
+            disabled={submitting}
+            className="neu-button flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--danger)] cursor-pointer disabled:opacity-50"
+            title="Bỏ chọn file"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : existingSample ? (
+        <div className="neu-inset flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <FileAudio className="h-4 w-4 shrink-0 text-[var(--accent-text)]" />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-[var(--text-main)]">
+                {existingSample.name || `Mẫu giọng ${label}`}
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                {existingSample.size
+                  ? formatFileSize(existingSample.size)
+                  : "Đang lưu trên Neon Storage"}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              disabled={submitting}
+              className="neu-button rounded-lg px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
+            >
+              Thay
+            </button>
+            <button
+              type="button"
+              onClick={onRemoveExisting}
+              disabled={submitting}
+              title={`Gỡ mẫu giọng ${label}`}
+              className="neu-button flex h-7 w-7 items-center justify-center rounded-lg text-[var(--danger)] cursor-pointer disabled:opacity-50"
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={submitting}
+          className="neu-button flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--border-dashed)] px-4 py-3 text-xs text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
+        >
+          <Upload className="h-4 w-4 text-[var(--accent)]" />
+          <span className="font-medium">Chọn file âm thanh {label}</span>
+        </button>
+      )}
+
+      {uploadProgress !== null ? (
+        <div className="space-y-1">
+          <div className="flex justify-between text-[11px] text-[var(--text-muted)]">
+            <span>Tải lên mẫu {label}</span>
+            <span className="tabular-nums font-medium">{uploadProgress}%</span>
+          </div>
+          <div className="neu-inset h-2 w-full overflow-hidden rounded-full p-0.5">
+            <div
+              className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-150"
+              style={{ width: `${uploadProgress}%` }}
+            />
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function ModelFormModal({
   mode,
   initialModel,
@@ -83,12 +237,8 @@ export function ModelFormModal({
   const [link, setLink] = useState(initialModel?.link ?? "");
   const [note, setNote] = useState(initialModel?.note ?? "");
 
-  const [existingSample, setExistingSample] = useState<{
-    key: string;
-    name: string | null;
-    mime: string | null;
-    size: number | null;
-  } | null>(
+  // Male sample (existing sample_* columns)
+  const [existingMale, setExistingMale] = useState<ExistingSample | null>(
     initialModel?.sample_key
       ? {
           key: initialModel.sample_key,
@@ -98,16 +248,30 @@ export function ModelFormModal({
         }
       : null
   );
+  const [selectedMaleFile, setSelectedMaleFile] = useState<File | null>(null);
+  const [removeExistingMale, setRemoveExistingMale] = useState(false);
+  const [maleProgress, setMaleProgress] = useState<number | null>(null);
 
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [removeExistingSample, setRemoveExistingSample] = useState(false);
+  // Female sample (sample_female_* columns)
+  const [existingFemale, setExistingFemale] = useState<ExistingSample | null>(
+    initialModel?.sample_female_key
+      ? {
+          key: initialModel.sample_female_key,
+          name: initialModel.sample_female_name,
+          mime: initialModel.sample_female_mime,
+          size: initialModel.sample_female_size,
+        }
+      : null
+  );
+  const [selectedFemaleFile, setSelectedFemaleFile] = useState<File | null>(
+    null
+  );
+  const [removeExistingFemale, setRemoveExistingFemale] = useState(false);
+  const [femaleProgress, setFemaleProgress] = useState<number | null>(null);
 
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -117,44 +281,65 @@ export function ModelFormModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose, submitting]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadSingleFile = async (
+    file: File,
+    label: string,
+    onProgress: (p: number) => void
+  ): Promise<{
+    key: string;
+    name: string;
+    mime: string;
+    size: number;
+  } | null> => {
+    setStatusText(`Đang chuẩn bị tải mẫu ${label}...`);
+    const presignRes = await fetch("/api/storage/presign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fileName: file.name,
+        contentType: file.type,
+        size: file.size,
+      }),
+    });
 
-    setError(null);
-
-    if (file.size <= 0) {
-      setError("File âm thanh rỗng.");
-      return;
+    if (presignRes.status === 401) {
+      onUnauthorized();
+      return null;
     }
-    if (file.size > MAX_AUDIO_SIZE_BYTES) {
-      setError("File âm thanh vượt quá giới hạn tối đa 50 MB.");
-      return;
-    }
 
-    const ext = getExt(file.name);
-    const isAudioMime = file.type.startsWith("audio/");
-    if (!isAudioMime && !ALLOWED_EXT_SET.has(ext)) {
-      setError(
-        "Định dạng không hỗ trợ. Vui lòng chọn .mp3, .wav, .ogg, .m4a, .flac hoặc .webm."
+    const presignData = (await presignRes.json().catch(() => ({}))) as {
+      uploadUrl?: string;
+      objectKey?: string;
+      contentType?: string;
+      error?: string;
+    };
+
+    if (
+      !presignRes.ok ||
+      !presignData.uploadUrl ||
+      !presignData.objectKey ||
+      !presignData.contentType
+    ) {
+      throw new Error(
+        presignData.error || `Không thể lấy URL tải mẫu ${label}.`
       );
-      return;
     }
 
-    setSelectedFile(file);
-    setRemoveExistingSample(false);
-  };
+    setStatusText(`Đang tải mẫu ${label}...`);
+    onProgress(0);
+    await uploadWithProgress(
+      presignData.uploadUrl,
+      file,
+      presignData.contentType,
+      onProgress
+    );
 
-  const handleClearFile = () => {
-    setSelectedFile(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  };
-
-  const handleRemoveExisting = () => {
-    setExistingSample(null);
-    setRemoveExistingSample(true);
+    return {
+      key: presignData.objectKey,
+      name: file.name,
+      mime: presignData.contentType,
+      size: file.size,
+    };
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -181,83 +366,55 @@ export function ModelFormModal({
 
     setSubmitting(true);
     setError(null);
-    setUploadProgress(null);
+    setMaleProgress(null);
+    setFemaleProgress(null);
 
     try {
-      let nextSamplePayload: {
-        sample_key?: string | null;
-        sample_name?: string | null;
-        sample_mime?: string | null;
-        sample_size?: number | null;
-      } = {};
+      const samplePayload: Record<string, string | number | null | undefined> =
+        {};
 
-      // 1. If a new audio file is chosen, request presigned PUT URL & upload directly
-      if (selectedFile) {
-        setStatusText("Đang chuẩn bị tải file âm thanh...");
-        const presignRes = await fetch("/api/storage/presign", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            fileName: selectedFile.name,
-            contentType: selectedFile.type,
-            size: selectedFile.size,
-          }),
-        });
-
-        if (presignRes.status === 401) {
-          onUnauthorized();
-          return;
-        }
-
-        const presignData = (await presignRes.json().catch(() => ({}))) as {
-          uploadUrl?: string;
-          objectKey?: string;
-          contentType?: string;
-          error?: string;
-        };
-
-        if (
-          !presignRes.ok ||
-          !presignData.uploadUrl ||
-          !presignData.objectKey ||
-          !presignData.contentType
-        ) {
-          throw new Error(
-            presignData.error || "Không thể lấy URL tải file lên."
-          );
-        }
-
-        setStatusText("Đang tải file âm thanh lên...");
-        setUploadProgress(0);
-        await uploadWithProgress(
-          presignData.uploadUrl,
-          selectedFile,
-          presignData.contentType,
-          (percent) => setUploadProgress(percent)
+      if (selectedMaleFile) {
+        const uploaded = await uploadSingleFile(
+          selectedMaleFile,
+          "Nam",
+          setMaleProgress
         );
-
-        nextSamplePayload = {
-          sample_key: presignData.objectKey,
-          sample_name: selectedFile.name,
-          sample_mime: presignData.contentType,
-          sample_size: selectedFile.size,
-        };
-      } else if (removeExistingSample) {
-        nextSamplePayload = {
-          sample_key: null,
-          sample_name: null,
-          sample_mime: null,
-          sample_size: null,
-        };
+        if (!uploaded) return;
+        samplePayload.sample_key = uploaded.key;
+        samplePayload.sample_name = uploaded.name;
+        samplePayload.sample_mime = uploaded.mime;
+        samplePayload.sample_size = uploaded.size;
+      } else if (removeExistingMale) {
+        samplePayload.sample_key = null;
+        samplePayload.sample_name = null;
+        samplePayload.sample_mime = null;
+        samplePayload.sample_size = null;
       }
 
-      // 2. Save metadata to Neon Postgres
+      if (selectedFemaleFile) {
+        const uploaded = await uploadSingleFile(
+          selectedFemaleFile,
+          "Nữ",
+          setFemaleProgress
+        );
+        if (!uploaded) return;
+        samplePayload.sample_female_key = uploaded.key;
+        samplePayload.sample_female_name = uploaded.name;
+        samplePayload.sample_female_mime = uploaded.mime;
+        samplePayload.sample_female_size = uploaded.size;
+      } else if (removeExistingFemale) {
+        samplePayload.sample_female_key = null;
+        samplePayload.sample_female_name = null;
+        samplePayload.sample_female_mime = null;
+        samplePayload.sample_female_size = null;
+      }
+
       setStatusText("Đang lưu thông tin...");
       const payload = {
         name: trimmedName,
         link: trimmedLink || null,
         note: note.trim() || null,
-        ...nextSamplePayload,
+        ...samplePayload,
       };
 
       const url =
@@ -368,111 +525,59 @@ export function ModelFormModal({
             />
           </div>
 
-          {/* 3. Audio Sample */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
-              Mẫu giọng (tối đa 50 MB)
-            </label>
+          {/* 3. Audio Samples (Nam & Nữ) */}
+          <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] p-3.5">
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">
+              Mẫu giọng (MP3, WAV, OGG, M4A, FLAC, WEBM)
+            </p>
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={ACCEPTED_EXTENSIONS}
-              onChange={handleFileChange}
-              disabled={submitting}
-              className="hidden"
+            <SampleSlotInput
+              label="Nam"
+              existingSample={existingMale}
+              selectedFile={selectedMaleFile}
+              uploadProgress={maleProgress}
+              submitting={submitting}
+              onSelectFile={(file) => {
+                const err = validateAudioFile(file);
+                if (err) {
+                  setError(err);
+                  return;
+                }
+                setError(null);
+                setSelectedMaleFile(file);
+                setRemoveExistingMale(false);
+              }}
+              onClearSelected={() => setSelectedMaleFile(null)}
+              onRemoveExisting={() => {
+                setExistingMale(null);
+                setRemoveExistingMale(true);
+              }}
             />
 
-            {selectedFile ? (
-              <div className="neu-inset flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <FileAudio className="h-5 w-5 shrink-0 text-[var(--accent)]" />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[var(--text-main)]">
-                      {selectedFile.name}
-                    </p>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {formatFileSize(selectedFile.size)} • File mới sẽ tải lên
-                      khi lưu
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleClearFile}
-                  disabled={submitting}
-                  className="neu-button flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[var(--danger)] cursor-pointer disabled:opacity-50"
-                  title="Bỏ chọn file"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            ) : existingSample ? (
-              <div className="neu-inset flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <FileAudio className="h-5 w-5 shrink-0 text-[var(--accent-text)]" />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[var(--text-main)]">
-                      {existingSample.name || "Mẫu giọng hiện tại"}
-                    </p>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {existingSample.size
-                        ? formatFileSize(existingSample.size)
-                        : "Đang lưu trên Neon Storage"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={submitting}
-                    className="neu-button rounded-xl px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
-                  >
-                    Thay file
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRemoveExisting}
-                    disabled={submitting}
-                    title="Gỡ file âm thanh"
-                    className="neu-button flex h-8 w-8 items-center justify-center rounded-xl text-[var(--danger)] cursor-pointer disabled:opacity-50"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={submitting}
-                className="neu-button flex w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[var(--border-dashed)] px-4 py-5 text-sm text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
-              >
-                <Upload className="h-5 w-5 text-[var(--accent)]" />
-                <span className="font-medium">Chọn file âm thanh để tải lên</span>
-                <span className="text-xs text-[var(--text-subtle)]">
-                  MP3, WAV, OGG, M4A, FLAC, WEBM • Tối đa 50 MB
-                </span>
-              </button>
-            )}
+            <div className="border-t border-[var(--border-divider)]" />
 
-            {uploadProgress !== null ? (
-              <div className="mt-2.5 space-y-1">
-                <div className="flex justify-between text-xs text-[var(--text-muted)]">
-                  <span>Tiến độ tải lên</span>
-                  <span className="tabular-nums font-medium">
-                    {uploadProgress}%
-                  </span>
-                </div>
-                <div className="neu-inset h-2.5 w-full overflow-hidden rounded-full p-0.5">
-                  <div
-                    className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-150"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
-                </div>
-              </div>
-            ) : null}
+            <SampleSlotInput
+              label="Nữ"
+              existingSample={existingFemale}
+              selectedFile={selectedFemaleFile}
+              uploadProgress={femaleProgress}
+              submitting={submitting}
+              onSelectFile={(file) => {
+                const err = validateAudioFile(file);
+                if (err) {
+                  setError(err);
+                  return;
+                }
+                setError(null);
+                setSelectedFemaleFile(file);
+                setRemoveExistingFemale(false);
+              }}
+              onClearSelected={() => setSelectedFemaleFile(null)}
+              onRemoveExisting={() => {
+                setExistingFemale(null);
+                setRemoveExistingFemale(true);
+              }}
+            />
           </div>
 
           {/* 4. Note */}

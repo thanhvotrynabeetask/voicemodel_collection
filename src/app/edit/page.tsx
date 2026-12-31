@@ -1,6 +1,6 @@
 import { isAdminAuthenticated } from "@/lib/auth";
-import { listVoiceModels } from "@/lib/db";
-import type { VoiceModel } from "@/lib/types";
+import { listSampleNotes, listVoiceModels } from "@/lib/db";
+import type { SampleNote, VoiceModel } from "@/lib/types";
 import { PinGateScreen } from "@/components/PinGateScreen";
 import { AdminWorkspace } from "@/components/AdminWorkspace";
 
@@ -14,6 +14,7 @@ export default async function EditPage() {
   }
 
   let models: VoiceModel[] = [];
+  let notes: SampleNote[] = [];
   let dbError = false;
 
   try {
@@ -21,6 +22,14 @@ export default async function EditPage() {
   } catch (error) {
     console.error("[EditPage] Failed to load voice models:", error);
     dbError = true;
+  }
+
+  if (!dbError) {
+    try {
+      notes = await listSampleNotes();
+    } catch (error) {
+      console.warn("[EditPage] Failed to load sample notes:", error);
+    }
   }
 
   if (dbError) {
@@ -48,7 +57,7 @@ export default async function EditPage() {
 
   return (
     <main className="min-h-screen">
-      <AdminWorkspace initialModels={models} />
+      <AdminWorkspace initialModels={models} initialNotes={notes} />
     </main>
   );
 }

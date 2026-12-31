@@ -1,11 +1,12 @@
-import { listVoiceModels } from "@/lib/db";
-import type { VoiceModel } from "@/lib/types";
+import { listSampleNotes, listVoiceModels } from "@/lib/db";
+import type { SampleNote, VoiceModel } from "@/lib/types";
 import { PublicModelTable } from "@/components/PublicModelTable";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   let models: VoiceModel[] = [];
+  let notes: SampleNote[] = [];
   let dbError = false;
 
   try {
@@ -13,6 +14,14 @@ export default async function HomePage() {
   } catch (error) {
     console.error("[HomePage] Failed to load voice models:", error);
     dbError = true;
+  }
+
+  if (!dbError) {
+    try {
+      notes = await listSampleNotes();
+    } catch (error) {
+      console.warn("[HomePage] Failed to load sample notes:", error);
+    }
   }
 
   if (dbError) {
@@ -40,7 +49,7 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen">
-      <PublicModelTable initialModels={models} />
+      <PublicModelTable initialModels={models} initialNotes={notes} />
     </main>
   );
 }

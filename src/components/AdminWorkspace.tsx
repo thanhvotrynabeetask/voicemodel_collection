@@ -15,20 +15,25 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { VoiceModel } from "@/lib/types";
+import type { SampleNote, VoiceModel } from "@/lib/types";
 import { getDisplayHost } from "@/lib/format";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { NoteDetailModal } from "@/components/NoteDetailModal";
 import { ModelFormModal } from "@/components/ModelFormModal";
 import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
 import { PinGate } from "@/components/PinGate";
+import { AdminSampleNotesCard } from "@/components/AdminSampleNotesCard";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface AdminWorkspaceProps {
   initialModels: VoiceModel[];
+  initialNotes: SampleNote[];
 }
 
-export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
+export function AdminWorkspace({
+  initialModels,
+  initialNotes,
+}: AdminWorkspaceProps) {
   const router = useRouter();
   const [models, setModels] = useState<VoiceModel[]>(initialModels);
   const [searchQuery, setSearchQuery] = useState("");
@@ -177,6 +182,12 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
         </div>
       </header>
 
+      {/* Sample text notes card */}
+      <AdminSampleNotesCard
+        initialNotes={initialNotes}
+        onUnauthorized={handleUnauthorized}
+      />
+
       {/* Toolbar */}
       <section className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full max-w-md">
@@ -285,15 +296,31 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                       </td>
 
                       <td className="px-4 py-4 align-middle">
-                        {model.sample_url ? (
-                          <AudioPlayer
-                            src={model.sample_url}
-                            fileName={model.sample_name}
-                            fileSize={model.sample_size}
-                            audioId={`desktop-${model.id}`}
-                            activeAudioId={activeAudioId}
-                            onActivate={setActiveAudioId}
-                          />
+                        {model.sample_url || model.sample_female_url ? (
+                          <div className="space-y-2">
+                            {model.sample_url ? (
+                              <AudioPlayer
+                                src={model.sample_url}
+                                label="Nam"
+                                fileName={model.sample_name}
+                                fileSize={model.sample_size}
+                                audioId={`desktop-male-${model.id}`}
+                                activeAudioId={activeAudioId}
+                                onActivate={setActiveAudioId}
+                              />
+                            ) : null}
+                            {model.sample_female_url ? (
+                              <AudioPlayer
+                                src={model.sample_female_url}
+                                label="Nữ"
+                                fileName={model.sample_female_name}
+                                fileSize={model.sample_female_size}
+                                audioId={`desktop-female-${model.id}`}
+                                activeAudioId={activeAudioId}
+                                onActivate={setActiveAudioId}
+                              />
+                            ) : null}
+                          </div>
                         ) : (
                           <span className="text-xs text-[var(--text-faint)]">
                             Chưa có mẫu giọng
@@ -409,15 +436,31 @@ export function AdminWorkspace({ initialModels }: AdminWorkspaceProps) {
                   </a>
                 ) : null}
 
-                {model.sample_url ? (
-                  <AudioPlayer
-                    src={model.sample_url}
-                    fileName={model.sample_name}
-                    fileSize={model.sample_size}
-                    audioId={`mobile-${model.id}`}
-                    activeAudioId={activeAudioId}
-                    onActivate={setActiveAudioId}
-                  />
+                {model.sample_url || model.sample_female_url ? (
+                  <div className="space-y-2">
+                    {model.sample_url ? (
+                      <AudioPlayer
+                        src={model.sample_url}
+                        label="Nam"
+                        fileName={model.sample_name}
+                        fileSize={model.sample_size}
+                        audioId={`mobile-male-${model.id}`}
+                        activeAudioId={activeAudioId}
+                        onActivate={setActiveAudioId}
+                      />
+                    ) : null}
+                    {model.sample_female_url ? (
+                      <AudioPlayer
+                        src={model.sample_female_url}
+                        label="Nữ"
+                        fileName={model.sample_female_name}
+                        fileSize={model.sample_female_size}
+                        audioId={`mobile-female-${model.id}`}
+                        activeAudioId={activeAudioId}
+                        onActivate={setActiveAudioId}
+                      />
+                    ) : null}
+                  </div>
                 ) : (
                   <p className="text-xs text-[var(--text-faint)]">Chưa có mẫu giọng</p>
                 )}

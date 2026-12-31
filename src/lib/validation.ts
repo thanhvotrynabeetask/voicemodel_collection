@@ -65,6 +65,10 @@ export const createVoiceModelSchema = z.object({
   sample_name: optionalTextSchema(255).optional(),
   sample_mime: optionalTextSchema(100).optional(),
   sample_size: optionalSampleSizeSchema.optional(),
+  sample_female_key: optionalSampleKeySchema.optional(),
+  sample_female_name: optionalTextSchema(255).optional(),
+  sample_female_mime: optionalTextSchema(100).optional(),
+  sample_female_size: optionalSampleSizeSchema.optional(),
   note: optionalTextSchema(5000).optional(),
 });
 
@@ -80,7 +84,39 @@ export const updateVoiceModelSchema = z.object({
   sample_name: optionalTextSchema(255).optional(),
   sample_mime: optionalTextSchema(100).optional(),
   sample_size: optionalSampleSizeSchema.optional(),
+  sample_female_key: optionalSampleKeySchema.optional(),
+  sample_female_name: optionalTextSchema(255).optional(),
+  sample_female_mime: optionalTextSchema(100).optional(),
+  sample_female_size: optionalSampleSizeSchema.optional(),
   note: optionalTextSchema(5000).optional(),
+});
+
+export const createSampleNoteSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Vui lòng nhập tiêu đề ngắn cho đoạn mẫu.")
+    .max(120, "Tiêu đề tối đa 120 ký tự."),
+  content: z
+    .string()
+    .trim()
+    .min(1, "Vui lòng nhập nội dung text mẫu.")
+    .max(5000, "Nội dung tối đa 5000 ký tự."),
+});
+
+export const updateSampleNoteSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Tiêu đề không được để trống.")
+    .max(120, "Tiêu đề tối đa 120 ký tự.")
+    .optional(),
+  content: z
+    .string()
+    .trim()
+    .min(1, "Nội dung không được để trống.")
+    .max(5000, "Nội dung tối đa 5000 ký tự.")
+    .optional(),
 });
 
 export const presignRequestSchema = z.object({

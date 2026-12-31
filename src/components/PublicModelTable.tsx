@@ -9,17 +9,22 @@ import {
   FileText,
   Music,
 } from "lucide-react";
-import type { VoiceModel } from "@/lib/types";
+import type { SampleNote, VoiceModel } from "@/lib/types";
 import { getDisplayHost } from "@/lib/format";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { NoteDetailModal } from "@/components/NoteDetailModal";
+import { PublicSampleNotesCard } from "@/components/PublicSampleNotesCard";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface PublicModelTableProps {
   initialModels: VoiceModel[];
+  initialNotes: SampleNote[];
 }
 
-export function PublicModelTable({ initialModels }: PublicModelTableProps) {
+export function PublicModelTable({
+  initialModels,
+  initialNotes,
+}: PublicModelTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
   const [selectedNote, setSelectedNote] = useState<{
@@ -66,6 +71,9 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
           <ThemeToggle />
         </div>
       </header>
+
+      {/* Sample text notes card */}
+      <PublicSampleNotesCard notes={initialNotes} />
 
       {/* Search bar */}
       <section className="mb-6">
@@ -163,15 +171,31 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                       </td>
 
                       <td className="px-5 py-4 align-middle">
-                        {model.sample_url ? (
-                          <AudioPlayer
-                            src={model.sample_url}
-                            fileName={model.sample_name}
-                            fileSize={model.sample_size}
-                            audioId={`desktop-${model.id}`}
-                            activeAudioId={activeAudioId}
-                            onActivate={setActiveAudioId}
-                          />
+                        {model.sample_url || model.sample_female_url ? (
+                          <div className="space-y-2">
+                            {model.sample_url ? (
+                              <AudioPlayer
+                                src={model.sample_url}
+                                label="Nam"
+                                fileName={model.sample_name}
+                                fileSize={model.sample_size}
+                                audioId={`desktop-male-${model.id}`}
+                                activeAudioId={activeAudioId}
+                                onActivate={setActiveAudioId}
+                              />
+                            ) : null}
+                            {model.sample_female_url ? (
+                              <AudioPlayer
+                                src={model.sample_female_url}
+                                label="Nữ"
+                                fileName={model.sample_female_name}
+                                fileSize={model.sample_female_size}
+                                audioId={`desktop-female-${model.id}`}
+                                activeAudioId={activeAudioId}
+                                onActivate={setActiveAudioId}
+                              />
+                            ) : null}
+                          </div>
                         ) : (
                           <span className="text-xs text-[var(--text-faint)]">
                             Chưa có mẫu giọng
@@ -236,15 +260,31 @@ export function PublicModelTable({ initialModels }: PublicModelTableProps) {
                   ) : null}
                 </div>
 
-                {model.sample_url ? (
-                  <AudioPlayer
-                    src={model.sample_url}
-                    fileName={model.sample_name}
-                    fileSize={model.sample_size}
-                    audioId={`mobile-${model.id}`}
-                    activeAudioId={activeAudioId}
-                    onActivate={setActiveAudioId}
-                  />
+                {model.sample_url || model.sample_female_url ? (
+                  <div className="space-y-2">
+                    {model.sample_url ? (
+                      <AudioPlayer
+                        src={model.sample_url}
+                        label="Nam"
+                        fileName={model.sample_name}
+                        fileSize={model.sample_size}
+                        audioId={`mobile-male-${model.id}`}
+                        activeAudioId={activeAudioId}
+                        onActivate={setActiveAudioId}
+                      />
+                    ) : null}
+                    {model.sample_female_url ? (
+                      <AudioPlayer
+                        src={model.sample_female_url}
+                        label="Nữ"
+                        fileName={model.sample_female_name}
+                        fileSize={model.sample_female_size}
+                        audioId={`mobile-female-${model.id}`}
+                        activeAudioId={activeAudioId}
+                        onActivate={setActiveAudioId}
+                      />
+                    ) : null}
+                  </div>
                 ) : (
                   <p className="text-xs text-[var(--text-faint)]">Chưa có mẫu giọng</p>
                 )}
