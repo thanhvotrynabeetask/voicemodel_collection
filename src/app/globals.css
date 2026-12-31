@@ -1,111 +1,119 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #efe9e0;
-  --bg-glow-1: rgba(255, 252, 246, 0.85);
-  --bg-glow-2: rgba(224, 211, 195, 0.45);
-  --surface: #efe9e0;
-  --surface-soft: #f4efe8;
-  --surface-inset: #eae3d8;
-  --surface-hover: rgba(244, 239, 231, 0.65);
-  --track-bg: #dcd3c5;
-  --border-subtle: #dfd6c8;
-  --border-divider: #e4dbce;
-  --border-card: rgba(255, 253, 249, 0.65);
-  --border-card-sm: rgba(255, 253, 249, 0.6);
-  --border-inset: rgba(186, 174, 156, 0.28);
-  --border-dashed: #c7b9a5;
-  --overlay-bg: rgba(46, 38, 31, 0.35);
+  /* Light mode: Rich Milk Coffee (Cà phê sữa đậm hơn chút, rất dịu mắt) */
+  --bg: #cbb79e;
+  --bg-glow-1: rgba(220, 203, 180, 0.52);
+  --bg-glow-2: rgba(178, 156, 129, 0.48);
+  --surface: #cbb79e;
+  --surface-soft: #d3c0a8;
+  --surface-inset: #bfa98e;
+  --surface-hover: rgba(212, 194, 170, 0.62);
+  --track-bg: #b39d82;
+  --border-subtle: #b59f84;
+  --border-divider: #bca78d;
+  --border-card: rgba(232, 217, 197, 0.42);
+  --border-card-sm: rgba(232, 217, 197, 0.36);
+  --border-inset: rgba(128, 108, 84, 0.3);
+  --border-dashed: #9f896f;
+  --overlay-bg: rgba(36, 26, 18, 0.45);
 
-  --text-main: #332c25;
-  --text-body: #4f453b;
-  --text-strong: #3d352d;
-  --text-secondary: #5c5145;
-  --text-muted: #6e6357;
-  --text-subtle: #837769;
-  --text-faint: #9a8e81;
-  --placeholder: #8f8477;
+  --text-main: #281e15;
+  --text-body: #423428;
+  --text-strong: #32261c;
+  --text-secondary: #4d3d2f;
+  --text-muted: #5a4939;
+  --text-subtle: #6b5846;
+  --text-faint: #7c6855;
+  --placeholder: #725e4c;
 
-  --accent: #b8653f;
-  --accent-hover: #a0522f;
-  --accent-text: #8f4c2d;
-  --accent-soft: #f5e6dc;
-  --accent-soft-text: #8a4526;
-  --accent-grad-1: #c6724b;
-  --accent-grad-2: #ab5834;
-  --accent-btn-text: #fffaf5;
-  --accent-shadow-dark: rgba(168, 92, 54, 0.35);
-  --accent-shadow-dark-hover: rgba(168, 92, 54, 0.4);
-  --accent-shadow-light: rgba(255, 253, 249, 0.85);
-  --accent-ring: rgba(184, 101, 63, 0.14);
+  --accent: #8a4b28;
+  --accent-hover: #753e1f;
+  --accent-text: #6e3a1d;
+  --accent-soft: #bfa385;
+  --accent-soft-text: #592e16;
+  --accent-grad-1: #995631;
+  --accent-grad-2: #7c4121;
+  --accent-btn-text: #f9f0e5;
+  --accent-shadow-dark: rgba(114, 60, 29, 0.36);
+  --accent-shadow-dark-hover: rgba(114, 60, 29, 0.44);
+  --accent-shadow-light: rgba(228, 212, 191, 0.54);
+  --accent-ring: rgba(138, 75, 40, 0.24);
 
-  --danger: #b5453b;
-  --danger-soft: #f7e3e0;
-  --danger-grad-1: #c4544a;
-  --danger-grad-2: #a63d34;
-  --danger-btn-text: #fff8f6;
-  --danger-shadow-dark: rgba(166, 61, 52, 0.3);
+  --danger: #9e382e;
+  --danger-soft: #d5b2a8;
+  --danger-grad-1: #ad453a;
+  --danger-grad-2: #8c3128;
+  --danger-btn-text: #fcf1ef;
+  --danger-shadow-dark: rgba(124, 42, 34, 0.32);
 
-  --shadow-light: rgba(255, 253, 249, 0.92);
-  --shadow-dark: rgba(186, 174, 156, 0.52);
-  --shadow-dark-sm: rgba(186, 174, 156, 0.42);
-  --shadow-inset-dark: rgba(182, 170, 152, 0.48);
-  --shadow-inset-light: rgba(255, 253, 249, 0.85);
-  --code-bg: #e3dad0;
+  --shadow-light: rgba(232, 217, 197, 0.56);
+  --shadow-dark: rgba(138, 118, 94, 0.58);
+  --shadow-dark-sm: rgba(138, 118, 94, 0.48);
+  --shadow-inset-dark: rgba(132, 112, 88, 0.54);
+  --shadow-inset-light: rgba(228, 213, 193, 0.56);
+  --code-bg: #bca68b;
+
+  --toggle-thumb-bg: #bea78c;
+  --toggle-thumb-text: #6e3a1d;
 }
 
 :root[data-theme="dark"] {
-  --bg: #231f1b;
-  --bg-glow-1: rgba(74, 58, 45, 0.28);
-  --bg-glow-2: rgba(15, 12, 10, 0.55);
-  --surface: #25201c;
-  --surface-soft: #2d2722;
-  --surface-inset: #1d1916;
-  --surface-hover: rgba(48, 41, 36, 0.65);
-  --track-bg: #362f29;
-  --border-subtle: #38312a;
-  --border-divider: #322b25;
-  --border-card: rgba(255, 238, 220, 0.06);
-  --border-card-sm: rgba(255, 238, 220, 0.055);
-  --border-inset: rgba(0, 0, 0, 0.38);
-  --border-dashed: #4a4037;
-  --overlay-bg: rgba(10, 8, 6, 0.62);
+  /* Dark mode: Soft Pine / Forest Green (Xanh lá tối dịu, sáng hơn #16201b) */
+  --bg: #202f28;
+  --bg-glow-1: rgba(62, 98, 80, 0.34);
+  --bg-glow-2: rgba(16, 26, 21, 0.52);
+  --surface: #25362e;
+  --surface-soft: #2c4036;
+  --surface-inset: #1b2822;
+  --surface-hover: rgba(46, 66, 56, 0.72);
+  --track-bg: #344a3f;
+  --border-subtle: #354b40;
+  --border-divider: #2e4238;
+  --border-card: rgba(206, 234, 217, 0.08);
+  --border-card-sm: rgba(206, 234, 217, 0.07);
+  --border-inset: rgba(0, 0, 0, 0.34);
+  --border-dashed: #466153;
+  --overlay-bg: rgba(10, 17, 13, 0.62);
 
-  --text-main: #f1e9de;
-  --text-body: #d3c8ba;
-  --text-strong: #e8dfd3;
-  --text-secondary: #cbbcae;
-  --text-muted: #a6998a;
-  --text-subtle: #928475;
-  --text-faint: #786c5f;
-  --placeholder: #7c7063;
+  --text-main: #e8f2ec;
+  --text-body: #c7d8ce;
+  --text-strong: #dce8e1;
+  --text-secondary: #b6cabf;
+  --text-muted: #9ab2a4;
+  --text-subtle: #859d90;
+  --text-faint: #6f877a;
+  --placeholder: #758e80;
 
-  --accent: #d47f57;
-  --accent-hover: #e08d65;
-  --accent-text: #e29671;
-  --accent-soft: #3a2920;
-  --accent-soft-text: #eab090;
-  --accent-grad-1: #d47f57;
-  --accent-grad-2: #b8623b;
-  --accent-btn-text: #fff9f2;
-  --accent-shadow-dark: rgba(12, 8, 6, 0.6);
-  --accent-shadow-dark-hover: rgba(12, 8, 6, 0.7);
-  --accent-shadow-light: rgba(255, 210, 175, 0.08);
-  --accent-ring: rgba(212, 127, 87, 0.25);
+  --accent: #74b891;
+  --accent-hover: #85c7a1;
+  --accent-text: #90cfa9;
+  --accent-soft: #2d473a;
+  --accent-soft-text: #b2e2c6;
+  --accent-grad-1: #68ac85;
+  --accent-grad-2: #4e8a68;
+  --accent-btn-text: #f3faf6;
+  --accent-shadow-dark: rgba(10, 20, 15, 0.56);
+  --accent-shadow-dark-hover: rgba(10, 20, 15, 0.66);
+  --accent-shadow-light: rgba(175, 235, 200, 0.09);
+  --accent-ring: rgba(116, 184, 145, 0.3);
 
-  --danger: #e07267;
-  --danger-soft: #3b2320;
-  --danger-grad-1: #c9584d;
-  --danger-grad-2: #a53d34;
+  --danger: #e48075;
+  --danger-soft: #402a27;
+  --danger-grad-1: #ce6459;
+  --danger-grad-2: #a8473d;
   --danger-btn-text: #fff6f5;
-  --danger-shadow-dark: rgba(12, 8, 6, 0.55);
+  --danger-shadow-dark: rgba(10, 20, 15, 0.52);
 
-  --shadow-light: rgba(68, 59, 50, 0.42);
-  --shadow-dark: rgba(11, 9, 7, 0.72);
-  --shadow-dark-sm: rgba(11, 9, 7, 0.62);
-  --shadow-inset-dark: rgba(9, 7, 5, 0.72);
-  --shadow-inset-light: rgba(64, 55, 47, 0.34);
-  --code-bg: #322c26;
+  --shadow-light: rgba(58, 84, 70, 0.45);
+  --shadow-dark: rgba(12, 20, 16, 0.68);
+  --shadow-dark-sm: rgba(12, 20, 16, 0.58);
+  --shadow-inset-dark: rgba(10, 18, 14, 0.68);
+  --shadow-inset-light: rgba(54, 79, 66, 0.38);
+  --code-bg: #30453b;
+
+  --toggle-thumb-bg: #324a3e;
+  --toggle-thumb-text: #a4deb9;
 }
 
 html,
@@ -176,7 +184,7 @@ body {
 .neu-button-accent {
   background: linear-gradient(145deg, var(--accent-grad-1), var(--accent-grad-2));
   color: var(--accent-btn-text);
-  border: 1px solid rgba(255, 232, 214, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
     4px 4px 12px var(--accent-shadow-dark),
     -3px -3px 10px var(--accent-shadow-light);
@@ -193,8 +201,8 @@ body {
 .neu-button-accent:active:not(:disabled) {
   transform: translateY(1px);
   box-shadow:
-    inset 2px 2px 6px rgba(90, 36, 16, 0.5),
-    inset -2px -2px 5px rgba(235, 160, 120, 0.22);
+    inset 2px 2px 6px rgba(10, 20, 14, 0.42),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.12);
 }
 
 .neu-button-danger {

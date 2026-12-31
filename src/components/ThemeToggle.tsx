@@ -47,10 +47,8 @@ export function ThemeToggle() {
       className="neu-button inline-flex h-10 w-[72px] shrink-0 items-center rounded-full p-1 cursor-pointer"
     >
       <span
-        className={`flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-200 ${
-          mounted && isDark
-            ? "translate-x-8 bg-[#3a3028] text-[#eab090]"
-            : "translate-x-0 bg-[#f7e7d8] text-[#b8653f]"
+        className={`flex h-8 w-8 items-center justify-center rounded-full bg-[var(--toggle-thumb-bg)] text-[var(--toggle-thumb-text)] transition-transform duration-200 ${
+          mounted && isDark ? "translate-x-8" : "translate-x-0"
         }`}
       >
         {mounted && isDark ? (
