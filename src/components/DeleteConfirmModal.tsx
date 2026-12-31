@@ -28,7 +28,7 @@ export function DeleteConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay-bg)] backdrop-blur-[3px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay-bg)] p-4"
       onClick={() => {
         if (!deleting) onCancel();
       }}
