@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   AudioLines,
+  ClipboardCheck,
   ExternalLink,
   Eye,
   FileText,
@@ -15,7 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { SampleNote, VoiceModel } from "@/lib/types";
+import type { EvalFormSummary, SampleNote, VoiceModel } from "@/lib/types";
 import { getDisplayHost } from "@/lib/format";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { NoteDetailModal } from "@/components/NoteDetailModal";
@@ -23,18 +24,22 @@ import { ModelFormModal } from "@/components/ModelFormModal";
 import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
 import { PinGate } from "@/components/PinGate";
 import { AdminSampleNotesCard } from "@/components/AdminSampleNotesCard";
+import { EvalTab } from "@/components/EvalTab";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface AdminWorkspaceProps {
   initialModels: VoiceModel[];
   initialNotes: SampleNote[];
+  initialEvals: EvalFormSummary[];
 }
 
 export function AdminWorkspace({
   initialModels,
   initialNotes,
+  initialEvals,
 }: AdminWorkspaceProps) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"models" | "evals">("models");
   const [models, setModels] = useState<VoiceModel[]>(initialModels);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
@@ -182,6 +187,47 @@ export function AdminWorkspace({
         </div>
       </header>
 
+      {/* Mode Tabs */}
+      <nav className="mb-6 flex items-center gap-2.5" aria-label="Chuyển tab quản trị">
+        <button
+          type="button"
+          onClick={() => setActiveTab("models")}
+          className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold cursor-pointer ${
+            activeTab === "models"
+              ? "neu-button-accent"
+              : "neu-button text-[var(--text-secondary)]"
+          }`}
+        >
+          <AudioLines className="h-4 w-4" />
+          Danh sách Model
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("evals")}
+          className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold cursor-pointer ${
+            activeTab === "evals"
+              ? "neu-button-accent"
+              : "neu-button text-[var(--text-secondary)]"
+          }`}
+        >
+          <ClipboardCheck className="h-4 w-4" />
+          Chấm điểm (Evals)
+          {initialEvals.length > 0 ? (
+            <span className="rounded-full bg-black/15 px-2 py-0.5 text-[11px] tabular-nums">
+              {initialEvals.length}
+            </span>
+          ) : null}
+        </button>
+      </nav>
+
+      {activeTab === "evals" ? (
+        <EvalTab
+          initialForms={initialEvals}
+          availableModels={models}
+          onUnauthorized={handleUnauthorized}
+        />
+      ) : (
+        <>
       {/* Sample text notes card */}
       <AdminSampleNotesCard
         initialNotes={initialNotes}
@@ -490,6 +536,9 @@ export function AdminWorkspace({
               </article>
             ))}
           </div>
+        </>
+      )}
+
         </>
       )}
 
