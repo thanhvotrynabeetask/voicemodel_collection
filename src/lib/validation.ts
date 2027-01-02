@@ -51,6 +51,12 @@ export const sampleNoteIdSchema = z
   .trim()
   .uuid("ID text mẫu không hợp lệ.")
   .nullable();
+export const sampleGenerationHoursSchema = z
+  .number({ invalid_type_error: "Số giờ tạo audio không hợp lệ." })
+  .finite("Số giờ tạo audio không hợp lệ.")
+  .positive("Số giờ tạo audio phải lớn hơn 0.")
+  .max(9999, "Số giờ tạo audio tối đa là 9999 giờ.")
+  .nullable();
 
 export const voiceSampleItemSchema = z.object({
   id: z.string().trim().min(1).max(100),
@@ -70,6 +76,7 @@ export const voiceSampleItemSchema = z.object({
   region: sampleRegionSchema.optional().default(null),
   rating: sampleRatingSchema.optional().default(null),
   note_id: sampleNoteIdSchema.optional().default(null),
+  generation_hours: sampleGenerationHoursSchema.optional().default(null),
 });
 
 export const createVoiceModelSchema = z.object({

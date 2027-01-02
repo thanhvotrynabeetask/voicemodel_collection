@@ -50,6 +50,19 @@ function normalizeNoteId(value: unknown): string | null {
   return null;
 }
 
+function normalizeGenerationHours(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 9999) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim().length > 0) {
+    const parsed = Number(value.trim());
+    if (Number.isFinite(parsed) && parsed > 0 && parsed <= 9999) {
+      return parsed;
+    }
+  }
+  return null;
+}
+
 function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
   if (Array.isArray(row.samples_json) && row.samples_json.length > 0) {
     return row.samples_json
@@ -69,6 +82,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
             : null,
         rating: normalizeRating(item.rating),
         note_id: normalizeNoteId(item.note_id),
+        generation_hours: normalizeGenerationHours(item.generation_hours),
         url: buildSampleUrl(item.key),
       }));
   }
@@ -86,6 +100,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
       region: null,
       rating: null,
       note_id: null,
+      generation_hours: null,
       url: buildSampleUrl(row.sample_key),
     });
   }
@@ -100,6 +115,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
       region: null,
       rating: null,
       note_id: null,
+      generation_hours: null,
       url: buildSampleUrl(row.sample_female_key),
     });
   }

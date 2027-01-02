@@ -40,6 +40,7 @@ interface EditableSample {
   region: SampleRegion | null;
   rating: number | null;
   note_id: string | null;
+  generation_hours: string;
   progress: number | null;
 }
 
@@ -136,6 +137,10 @@ export function ModelFormModal({
       region: s.region,
       rating: s.rating ?? null,
       note_id: s.note_id ?? null,
+      generation_hours:
+        typeof s.generation_hours === "number" && s.generation_hours > 0
+          ? String(s.generation_hours)
+          : "",
       progress: null,
     }))
   );
@@ -175,6 +180,7 @@ export function ModelFormModal({
         region: null,
         rating: null,
         note_id: null,
+        generation_hours: "",
         progress: null,
       });
     }
@@ -187,7 +193,10 @@ export function ModelFormModal({
   const updateSampleTag = (
     id: string,
     patch: Partial<
-      Pick<EditableSample, "gender" | "region" | "rating" | "note_id">
+      Pick<
+        EditableSample,
+        "gender" | "region" | "rating" | "note_id" | "generation_hours"
+      >
     >
   ) => {
     setSamples((prev) =>
@@ -199,8 +208,24 @@ export function ModelFormModal({
     setSamples((prev) => prev.filter((s) => s.id !== id));
   };
 
-  const uploadSingleFile = async (
+  const parseSampleGenerationHours = (
     sample: EditableSample
+  ): { ok: true; value: number | null } | { ok: false; error: string } => {
+    const raw = sample.generation_hours.trim().replace(",", ".");
+    if (!raw) return { ok: true, value: null };
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num <= 0 || num > 9999) {
+      return {
+        ok: false,
+        error: `Số giờ tạo audio của "${sample.name}" phải lớn hơn 0 và tối đa 9999.`,
+      };
+    }
+    return { ok: true, value: num };
+  };
+
+  const uploadSingleFile = async (
+    sample: EditableSample,
+    generationHours: number | null
   ): Promise<VoiceSampleItem | null> => {
     if (!sample.file) return null;
 
@@ -264,6 +289,7 @@ export function ModelFormModal({
       region: sample.region,
       rating: sample.rating,
       note_id: sample.note_id,
+      generation_hours: generationHours,
     };
   };
 
@@ -289,6 +315,17 @@ export function ModelFormModal({
       }
     }
 
+    // Validate generation_hours before uploading any file
+    const parsedHoursMap = new Map<string, number | null>();
+    for (const sample of samples) {
+      const check = parseSampleGenerationHours(sample);
+      if (!check.ok) {
+        setError(check.error);
+        return;
+      }
+      parsedHoursMap.set(sample.id, check.value);
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -296,8 +333,9 @@ export function ModelFormModal({
       const finalSamples: VoiceSampleItem[] = [];
 
       for (const sample of samples) {
+        const generationHours = parsedHoursMap.get(sample.id) ?? null;
         if (sample.file) {
-          const uploaded = await uploadSingleFile(sample);
+          const uploaded = await uploadSingleFile(sample, generationHours);
           if (!uploaded) return;
           finalSamples.push(uploaded);
         } else if (sample.key) {
@@ -311,6 +349,7 @@ export function ModelFormModal({
             region: sample.region,
             rating: sample.rating,
             note_id: sample.note_id,
+            generation_hours: generationHours,
           });
         }
       }
@@ -594,36 +633,65 @@ export function ModelFormModal({
                       </div>
                     </div>
 
-                    {/* Linked sample text note selector */}
-                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                      <label
-                        htmlFor={`sample-note-${sample.id}`}
-                        className="font-medium text-[var(--text-subtle)] shrink-0"
-                      >
-                        Text mẫu:
-                      </label>
-                      <select
-                        id={`sample-note-${sample.id}`}
-                        value={sample.note_id ?? ""}
-                        disabled={submitting || availableNotes.length === 0}
-                        onChange={(e) =>
-                          updateSampleTag(sample.id, {
-                            note_id: e.target.value ? e.target.value : null,
-                          })
-                        }
-                        className="neu-input min-w-0 flex-1 max-w-xs rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-main)] cursor-pointer disabled:opacity-50"
-                      >
-                        <option value="">
-                          {availableNotes.length === 0
-                            ? "Chưa có text mẫu trong bảng note"
-                            : "— Không gắn text mẫu —"}
-                        </option>
-                        {availableNotes.map((n) => (
-                          <option key={n.id} value={n.id}>
-                            {n.title}
+                    {/* Linked sample text note selector & generation hours */}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px]">
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <label
+                          htmlFor={`sample-note-${sample.id}`}
+                          className="font-medium text-[var(--text-subtle)] shrink-0"
+                        >
+                          Text mẫu:
+                        </label>
+                        <select
+                          id={`sample-note-${sample.id}`}
+                          value={sample.note_id ?? ""}
+                          disabled={submitting || availableNotes.length === 0}
+                          onChange={(e) =>
+                            updateSampleTag(sample.id, {
+                              note_id: e.target.value ? e.target.value : null,
+                            })
+                          }
+                          className="neu-input min-w-0 flex-1 max-w-xs rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-main)] cursor-pointer disabled:opacity-50"
+                        >
+                          <option value="">
+                            {availableNotes.length === 0
+                              ? "Chưa có text mẫu trong bảng note"
+                              : "— Không gắn text mẫu —"}
                           </option>
-                        ))}
-                      </select>
+                          {availableNotes.map((n) => (
+                            <option key={n.id} value={n.id}>
+                              {n.title}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <label
+                          htmlFor={`sample-hours-${sample.id}`}
+                          className="font-medium text-[var(--text-subtle)] shrink-0"
+                        >
+                          Số giờ tạo:
+                        </label>
+                        <input
+                          id={`sample-hours-${sample.id}`}
+                          type="number"
+                          min="0"
+                          max="9999"
+                          step="any"
+                          inputMode="decimal"
+                          value={sample.generation_hours}
+                          disabled={submitting}
+                          onChange={(e) =>
+                            updateSampleTag(sample.id, {
+                              generation_hours: e.target.value,
+                            })
+                          }
+                          placeholder="VD: 0.5, 2"
+                          className="neu-input w-24 rounded-xl px-2.5 py-1.5 text-[11px] font-medium tabular-nums text-[var(--text-main)] disabled:opacity-50"
+                        />
+                        <span className="text-[var(--text-subtle)]">giờ</span>
+                      </div>
                     </div>
 
                     {sample.progress !== null ? (

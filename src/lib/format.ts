@@ -42,6 +42,19 @@ export function formatStarValue(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
+export function formatGenerationHours(
+  hours: number | null | undefined
+): string {
+  if (typeof hours !== "number" || !Number.isFinite(hours) || hours <= 0) {
+    return "";
+  }
+  const rounded =
+    hours >= 0.01
+      ? Math.round(hours * 100) / 100
+      : Math.round(hours * 10000) / 10000;
+  return `${rounded}h`;
+}
+
 export function getSampleTags(sample: {
   gender?: "nam" | "nu" | null;
   region?: "bac" | "trung" | "nam" | null;

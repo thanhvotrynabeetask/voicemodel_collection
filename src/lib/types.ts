@@ -11,6 +11,7 @@ export interface VoiceSampleItem {
   region: SampleRegion | null;
   rating: number | null;
   note_id: string | null;
+  generation_hours: number | null;
 }
 
 export interface VoiceSample extends VoiceSampleItem {

@@ -8,14 +8,16 @@ import {
   Loader2,
   RotateCcw,
   StickyNote,
+  Clock,
 } from "lucide-react";
-import { formatDuration } from "@/lib/format";
+import { formatDuration, formatGenerationHours } from "@/lib/format";
 
 interface AudioPlayerProps {
   src: string;
   label?: string;
   tags?: string[];
   noteTitle?: string | null;
+  generationHours?: number | null;
   fileName?: string | null;
   fileSize?: number | null; // Kept optional for backwards compatibility; no longer rendered
   activeAudioId: string | null;
@@ -44,6 +46,7 @@ export function AudioPlayer({
   label,
   tags,
   noteTitle,
+  generationHours,
   fileName,
   activeAudioId,
   audioId,
@@ -133,6 +136,7 @@ export function AudioPlayer({
     duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   const displayTags = tags && tags.length > 0 ? tags : label ? [label] : [];
+  const genTimeLabel = formatGenerationHours(generationHours);
 
   return (
     <div className="neu-inset w-full min-w-[210px] rounded-2xl px-3.5 py-2.5">
@@ -219,13 +223,24 @@ export function AudioPlayer({
         </button>
 
         <div className="min-w-0 flex-1 space-y-1.5">
-          {/* Top row: full width dedicated to audio title */}
-          <p
-            className="text-xs font-semibold leading-snug text-[var(--text-strong)] break-words"
-            title={fileName || undefined}
-          >
-            {fileName || "Mẫu giọng"}
-          </p>
+          {/* Top row: full title + compact generation hours badge in top-right */}
+          <div className="flex items-start justify-between gap-2">
+            <p
+              className="min-w-0 flex-1 text-xs font-semibold leading-snug text-[var(--text-strong)] break-words"
+              title={fileName || undefined}
+            >
+              {fileName || "Mẫu giọng"}
+            </p>
+            {genTimeLabel ? (
+              <span
+                className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--accent-text)]"
+                title={`Thời gian tạo audio: ${genTimeLabel}`}
+              >
+                <Clock className="h-2.5 w-2.5 shrink-0" />
+                {genTimeLabel}
+              </span>
+            ) : null}
+          </div>
 
           {/* Middle row: progress seek bar */}
           <div className="relative h-2 flex items-center">
