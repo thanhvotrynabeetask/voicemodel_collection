@@ -333,6 +333,7 @@ export function PublicModelTable({
                                       generationUnit={
                                         sample.generation_unit ?? null
                                       }
+                                      gpu={sample.gpu ?? null}
                                       fileName={sample.name}
                                       fileSize={sample.size}
                                       audioId={`desktop-${sample.id}`}
@@ -409,6 +410,7 @@ export function PublicModelTable({
                             }
                             generationTime={sample.generation_time ?? null}
                             generationUnit={sample.generation_unit ?? null}
+                            gpu={sample.gpu ?? null}
                             fileName={sample.name}
                             fileSize={sample.size}
                             audioId={`mobile-${sample.id}`}

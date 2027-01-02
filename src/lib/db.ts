@@ -89,6 +89,14 @@ function normalizeGenerationTime(item: Partial<VoiceSampleItem>): {
   return { generation_time: null, generation_unit: null };
 }
 
+function normalizeGpu(value: unknown): string | null {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed.slice(0, 100) : null;
+  }
+  return null;
+}
+
 function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
   if (Array.isArray(row.samples_json) && row.samples_json.length > 0) {
     return row.samples_json
@@ -112,6 +120,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
           note_id: normalizeNoteId(item.note_id),
           generation_time: gen.generation_time,
           generation_unit: gen.generation_unit,
+          gpu: normalizeGpu(item.gpu),
           url: buildSampleUrl(item.key),
         };
       });
@@ -132,6 +141,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
       note_id: null,
       generation_time: null,
       generation_unit: null,
+      gpu: null,
       url: buildSampleUrl(row.sample_key),
     });
   }
@@ -148,6 +158,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
       note_id: null,
       generation_time: null,
       generation_unit: null,
+      gpu: null,
       url: buildSampleUrl(row.sample_female_key),
     });
   }

@@ -14,6 +14,7 @@ export interface VoiceSampleItem {
   note_id: string | null;
   generation_time: number | null;
   generation_unit: SampleTimeUnit | null;
+  gpu: string | null;
   generation_hours?: number | null; // Legacy field kept optional for read backwards-compatibility
 }
 

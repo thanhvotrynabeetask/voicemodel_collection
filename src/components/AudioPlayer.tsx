@@ -20,6 +20,7 @@ interface AudioPlayerProps {
   noteTitle?: string | null;
   generationTime?: number | null;
   generationUnit?: SampleTimeUnit | null;
+  gpu?: string | null;
   fileName?: string | null;
   fileSize?: number | null; // Kept optional for backwards compatibility; no longer rendered
   activeAudioId: string | null;
@@ -50,6 +51,7 @@ export function AudioPlayer({
   noteTitle,
   generationTime,
   generationUnit,
+  gpu,
   fileName,
   activeAudioId,
   audioId,
@@ -140,6 +142,7 @@ export function AudioPlayer({
 
   const displayTags = tags && tags.length > 0 ? tags : label ? [label] : [];
   const genTimeInfo = formatGenerationTime(generationTime, generationUnit);
+  const gpuLabel = gpu?.trim() || null;
 
   return (
     <div className="neu-inset w-full min-w-[210px] rounded-2xl px-3.5 py-2.5">
@@ -226,7 +229,7 @@ export function AudioPlayer({
         </button>
 
         <div className="min-w-0 flex-1 space-y-1.5">
-          {/* Top row: full title + compact generation time badge in top-right */}
+          {/* Top row: full title + compact Gen Time & GPU badges stacked in top-right */}
           <div className="flex items-start justify-between gap-2">
             <p
               className="min-w-0 flex-1 text-xs font-semibold leading-snug text-[var(--text-strong)] break-words"
@@ -234,17 +237,32 @@ export function AudioPlayer({
             >
               {fileName || "Mẫu giọng"}
             </p>
-            {genTimeInfo ? (
-              <span
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--accent-text)] whitespace-nowrap"
-                title={`Thời gian tạo audio: ${genTimeInfo.full}`}
-              >
-                <Clock className="h-2.5 w-2.5 shrink-0" />
-                <span className="font-medium text-[var(--text-subtle)]">
-                  Gen Time:
-                </span>
-                <span>{genTimeInfo.compact}</span>
-              </span>
+            {genTimeInfo || gpuLabel ? (
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                {genTimeInfo ? (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--accent-text)] whitespace-nowrap"
+                    title={`Thời gian tạo audio: ${genTimeInfo.full}`}
+                  >
+                    <Clock className="h-2.5 w-2.5 shrink-0" />
+                    <span className="font-medium text-[var(--text-subtle)]">
+                      Gen Time:
+                    </span>
+                    <span>{genTimeInfo.compact}</span>
+                  </span>
+                ) : null}
+                {gpuLabel ? (
+                  <span
+                    className="inline-flex max-w-[160px] items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]"
+                    title={`GPU: ${gpuLabel}`}
+                  >
+                    <span className="shrink-0 font-medium text-[var(--text-subtle)]">
+                      GPU:
+                    </span>
+                    <span className="truncate">{gpuLabel}</span>
+                  </span>
+                ) : null}
+              </div>
             ) : null}
           </div>
 

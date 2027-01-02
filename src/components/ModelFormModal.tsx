@@ -43,6 +43,7 @@ interface EditableSample {
   note_id: string | null;
   generation_time: string;
   generation_unit: SampleTimeUnit | "";
+  gpu: string;
   progress: number | null;
 }
 
@@ -144,6 +145,7 @@ export function ModelFormModal({
           ? String(s.generation_time)
           : "",
       generation_unit: s.generation_unit ?? "",
+      gpu: s.gpu ?? "",
       progress: null,
     }))
   );
@@ -185,6 +187,7 @@ export function ModelFormModal({
         note_id: null,
         generation_time: "",
         generation_unit: "",
+        gpu: "",
         progress: null,
       });
     }
@@ -199,7 +202,13 @@ export function ModelFormModal({
     patch: Partial<
       Pick<
         EditableSample,
-        "gender" | "region" | "rating" | "note_id" | "generation_time" | "generation_unit"
+        | "gender"
+        | "region"
+        | "rating"
+        | "note_id"
+        | "generation_time"
+        | "generation_unit"
+        | "gpu"
       >
     >
   ) => {
@@ -317,6 +326,7 @@ export function ModelFormModal({
       note_id: sample.note_id,
       generation_time: gen.time,
       generation_unit: gen.unit,
+      gpu: sample.gpu.trim() || null,
     };
   };
 
@@ -381,6 +391,7 @@ export function ModelFormModal({
             note_id: sample.note_id,
             generation_time: gen.time,
             generation_unit: gen.unit,
+            gpu: sample.gpu.trim() || null,
           });
         }
       }
@@ -738,6 +749,29 @@ export function ModelFormModal({
                           <option value="m">Phút (m)</option>
                           <option value="h">Giờ (h)</option>
                         </select>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <label
+                          htmlFor={`sample-gpu-${sample.id}`}
+                          className="font-medium text-[var(--text-subtle)] shrink-0"
+                        >
+                          GPU:
+                        </label>
+                        <input
+                          id={`sample-gpu-${sample.id}`}
+                          type="text"
+                          maxLength={100}
+                          value={sample.gpu}
+                          disabled={submitting}
+                          onChange={(e) =>
+                            updateSampleTag(sample.id, {
+                              gpu: e.target.value,
+                            })
+                          }
+                          placeholder="VD: RTX 4090, T4, A100..."
+                          className="neu-input w-44 rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-main)] disabled:opacity-50"
+                        />
                       </div>
                     </div>
 

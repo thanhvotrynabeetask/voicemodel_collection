@@ -80,6 +80,7 @@ export const voiceSampleItemSchema = z
     note_id: sampleNoteIdSchema.optional().default(null),
     generation_time: sampleGenerationTimeSchema.optional().default(null),
     generation_unit: sampleTimeUnitSchema.optional().default(null),
+    gpu: optionalTextSchema(100).optional().default(null),
   })
   .superRefine((val, ctx) => {
     const hasTime = val.generation_time !== null;

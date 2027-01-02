@@ -617,6 +617,7 @@ export function AdminWorkspace({
                                       generationUnit={
                                         sample.generation_unit ?? null
                                       }
+                                      gpu={sample.gpu ?? null}
                                       fileName={sample.name}
                                       fileSize={sample.size}
                                       audioId={`desktop-${sample.id}`}
@@ -748,6 +749,7 @@ export function AdminWorkspace({
                             }
                             generationTime={sample.generation_time ?? null}
                             generationUnit={sample.generation_unit ?? null}
+                            gpu={sample.gpu ?? null}
                             fileName={sample.name}
                             fileSize={sample.size}
                             audioId={`mobile-${sample.id}`}
