@@ -14,6 +14,7 @@ import type {
   SampleGender,
   SampleNote,
   SampleRegion,
+  SampleTimeUnit,
   VoiceModel,
   VoiceSampleItem,
 } from "@/lib/types";
@@ -40,7 +41,8 @@ interface EditableSample {
   region: SampleRegion | null;
   rating: number | null;
   note_id: string | null;
-  generation_hours: string;
+  generation_time: string;
+  generation_unit: SampleTimeUnit | "";
   progress: number | null;
 }
 
@@ -137,10 +139,11 @@ export function ModelFormModal({
       region: s.region,
       rating: s.rating ?? null,
       note_id: s.note_id ?? null,
-      generation_hours:
-        typeof s.generation_hours === "number" && s.generation_hours > 0
-          ? String(s.generation_hours)
+      generation_time:
+        typeof s.generation_time === "number" && s.generation_time > 0
+          ? String(s.generation_time)
           : "",
+      generation_unit: s.generation_unit ?? "",
       progress: null,
     }))
   );
@@ -180,7 +183,8 @@ export function ModelFormModal({
         region: null,
         rating: null,
         note_id: null,
-        generation_hours: "",
+        generation_time: "",
+        generation_unit: "",
         progress: null,
       });
     }
@@ -195,7 +199,7 @@ export function ModelFormModal({
     patch: Partial<
       Pick<
         EditableSample,
-        "gender" | "region" | "rating" | "note_id" | "generation_hours"
+        "gender" | "region" | "rating" | "note_id" | "generation_time" | "generation_unit"
       >
     >
   ) => {
@@ -208,24 +212,46 @@ export function ModelFormModal({
     setSamples((prev) => prev.filter((s) => s.id !== id));
   };
 
-  const parseSampleGenerationHours = (
+  const parseSampleGenerationTime = (
     sample: EditableSample
-  ): { ok: true; value: number | null } | { ok: false; error: string } => {
-    const raw = sample.generation_hours.trim().replace(",", ".");
-    if (!raw) return { ok: true, value: null };
-    const num = Number(raw);
-    if (!Number.isFinite(num) || num <= 0 || num > 9999) {
+  ):
+    | { ok: true; time: number | null; unit: SampleTimeUnit | null }
+    | { ok: false; error: string } => {
+    const raw = sample.generation_time.trim().replace(",", ".");
+    const unit = sample.generation_unit;
+
+    if (!raw && !unit) {
+      return { ok: true, time: null, unit: null };
+    }
+
+    if (raw && !unit) {
       return {
         ok: false,
-        error: `Số giờ tạo audio của "${sample.name}" phải lớn hơn 0 và tối đa 9999.`,
+        error: `Vui lòng chọn đơn vị thời gian (giây, phút hoặc giờ) cho "${sample.name}".`,
       };
     }
-    return { ok: true, value: num };
+
+    if (!raw && unit) {
+      return {
+        ok: false,
+        error: `Vui lòng nhập thời gian tạo hoặc bỏ chọn đơn vị cho "${sample.name}".`,
+      };
+    }
+
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num <= 0 || num > 999999) {
+      return {
+        ok: false,
+        error: `Thời gian tạo audio của "${sample.name}" phải lớn hơn 0 và hợp lệ.`,
+      };
+    }
+
+    return { ok: true, time: num, unit: unit as SampleTimeUnit };
   };
 
   const uploadSingleFile = async (
     sample: EditableSample,
-    generationHours: number | null
+    gen: { time: number | null; unit: SampleTimeUnit | null }
   ): Promise<VoiceSampleItem | null> => {
     if (!sample.file) return null;
 
@@ -289,7 +315,8 @@ export function ModelFormModal({
       region: sample.region,
       rating: sample.rating,
       note_id: sample.note_id,
-      generation_hours: generationHours,
+      generation_time: gen.time,
+      generation_unit: gen.unit,
     };
   };
 
@@ -315,15 +342,18 @@ export function ModelFormModal({
       }
     }
 
-    // Validate generation_hours before uploading any file
-    const parsedHoursMap = new Map<string, number | null>();
+    // Validate generation_time & unit before uploading any file
+    const parsedGenMap = new Map<
+      string,
+      { time: number | null; unit: SampleTimeUnit | null }
+    >();
     for (const sample of samples) {
-      const check = parseSampleGenerationHours(sample);
+      const check = parseSampleGenerationTime(sample);
       if (!check.ok) {
         setError(check.error);
         return;
       }
-      parsedHoursMap.set(sample.id, check.value);
+      parsedGenMap.set(sample.id, { time: check.time, unit: check.unit });
     }
 
     setSubmitting(true);
@@ -333,9 +363,9 @@ export function ModelFormModal({
       const finalSamples: VoiceSampleItem[] = [];
 
       for (const sample of samples) {
-        const generationHours = parsedHoursMap.get(sample.id) ?? null;
+        const gen = parsedGenMap.get(sample.id) ?? { time: null, unit: null };
         if (sample.file) {
-          const uploaded = await uploadSingleFile(sample, generationHours);
+          const uploaded = await uploadSingleFile(sample, gen);
           if (!uploaded) return;
           finalSamples.push(uploaded);
         } else if (sample.key) {
@@ -349,7 +379,8 @@ export function ModelFormModal({
             region: sample.region,
             rating: sample.rating,
             note_id: sample.note_id,
-            generation_hours: generationHours,
+            generation_time: gen.time,
+            generation_unit: gen.unit,
           });
         }
       }
@@ -666,31 +697,47 @@ export function ModelFormModal({
                         </select>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <label
-                          htmlFor={`sample-hours-${sample.id}`}
+                          htmlFor={`sample-time-${sample.id}`}
                           className="font-medium text-[var(--text-subtle)] shrink-0"
                         >
-                          Số giờ tạo:
+                          Thời gian tạo:
                         </label>
                         <input
-                          id={`sample-hours-${sample.id}`}
+                          id={`sample-time-${sample.id}`}
                           type="number"
                           min="0"
-                          max="9999"
+                          max="999999"
                           step="any"
                           inputMode="decimal"
-                          value={sample.generation_hours}
+                          value={sample.generation_time}
                           disabled={submitting}
                           onChange={(e) =>
                             updateSampleTag(sample.id, {
-                              generation_hours: e.target.value,
+                              generation_time: e.target.value,
                             })
                           }
-                          placeholder="VD: 0.5, 2"
+                          placeholder="VD: 15, 2.5"
                           className="neu-input w-24 rounded-xl px-2.5 py-1.5 text-[11px] font-medium tabular-nums text-[var(--text-main)] disabled:opacity-50"
                         />
-                        <span className="text-[var(--text-subtle)]">giờ</span>
+                        <select
+                          id={`sample-unit-${sample.id}`}
+                          aria-label={`Đơn vị thời gian tạo cho ${sample.name}`}
+                          value={sample.generation_unit}
+                          disabled={submitting}
+                          onChange={(e) =>
+                            updateSampleTag(sample.id, {
+                              generation_unit: e.target.value as SampleTimeUnit | "",
+                            })
+                          }
+                          className="neu-input rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-main)] cursor-pointer disabled:opacity-50"
+                        >
+                          <option value="">— Chọn đơn vị —</option>
+                          <option value="s">Giây (s)</option>
+                          <option value="m">Phút (m)</option>
+                          <option value="h">Giờ (h)</option>
+                        </select>
                       </div>
                     </div>
 

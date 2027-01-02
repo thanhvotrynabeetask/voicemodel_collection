@@ -51,33 +51,54 @@ export const sampleNoteIdSchema = z
   .trim()
   .uuid("ID text mẫu không hợp lệ.")
   .nullable();
-export const sampleGenerationHoursSchema = z
-  .number({ invalid_type_error: "Số giờ tạo audio không hợp lệ." })
-  .finite("Số giờ tạo audio không hợp lệ.")
-  .positive("Số giờ tạo audio phải lớn hơn 0.")
-  .max(9999, "Số giờ tạo audio tối đa là 9999 giờ.")
+export const sampleTimeUnitSchema = z.enum(["s", "m", "h"]).nullable();
+export const sampleGenerationTimeSchema = z
+  .number({ invalid_type_error: "Thời gian tạo audio không hợp lệ." })
+  .finite("Thời gian tạo audio không hợp lệ.")
+  .positive("Thời gian tạo audio phải lớn hơn 0.")
+  .max(999999, "Thời gian tạo audio vượt quá giới hạn.")
   .nullable();
 
-export const voiceSampleItemSchema = z.object({
-  id: z.string().trim().min(1).max(100),
-  key: z
-    .string()
-    .trim()
-    .regex(/^samples\/[a-zA-Z0-9._-]+$/, "Khóa file âm thanh không hợp lệ."),
-  name: z.string().trim().min(1).max(255),
-  mime: optionalTextSchema(100).default(null),
-  size: z
-    .union([z.number(), z.null(), z.undefined()])
-    .transform((val) => (typeof val === "number" ? Math.round(val) : null))
-    .refine((val) => val === null || (val >= 0 && val <= MAX_AUDIO_SIZE_BYTES), {
-      message: "Kích thước file âm thanh không hợp lệ (tối đa 50 MB).",
-    }),
-  gender: sampleGenderSchema.optional().default(null),
-  region: sampleRegionSchema.optional().default(null),
-  rating: sampleRatingSchema.optional().default(null),
-  note_id: sampleNoteIdSchema.optional().default(null),
-  generation_hours: sampleGenerationHoursSchema.optional().default(null),
-});
+export const voiceSampleItemSchema = z
+  .object({
+    id: z.string().trim().min(1).max(100),
+    key: z
+      .string()
+      .trim()
+      .regex(/^samples\/[a-zA-Z0-9._-]+$/, "Khóa file âm thanh không hợp lệ."),
+    name: z.string().trim().min(1).max(255),
+    mime: optionalTextSchema(100).default(null),
+    size: z
+      .union([z.number(), z.null(), z.undefined()])
+      .transform((val) => (typeof val === "number" ? Math.round(val) : null))
+      .refine((val) => val === null || (val >= 0 && val <= MAX_AUDIO_SIZE_BYTES), {
+        message: "Kích thước file âm thanh không hợp lệ (tối đa 50 MB).",
+      }),
+    gender: sampleGenderSchema.optional().default(null),
+    region: sampleRegionSchema.optional().default(null),
+    rating: sampleRatingSchema.optional().default(null),
+    note_id: sampleNoteIdSchema.optional().default(null),
+    generation_time: sampleGenerationTimeSchema.optional().default(null),
+    generation_unit: sampleTimeUnitSchema.optional().default(null),
+  })
+  .superRefine((val, ctx) => {
+    const hasTime = val.generation_time !== null;
+    const hasUnit = val.generation_unit !== null;
+    if (hasTime && !hasUnit) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Vui lòng chọn đơn vị thời gian (giây, phút hoặc giờ).",
+        path: ["generation_unit"],
+      });
+    }
+    if (!hasTime && hasUnit) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Vui lòng nhập thời gian tạo hoặc bỏ chọn đơn vị.",
+        path: ["generation_time"],
+      });
+    }
+  });
 
 export const createVoiceModelSchema = z.object({
   name: z

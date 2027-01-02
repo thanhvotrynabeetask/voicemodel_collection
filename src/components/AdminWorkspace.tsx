@@ -611,8 +611,11 @@ export function AdminWorkspace({
                                           ? noteMap.get(sample.note_id)?.title ?? null
                                           : null
                                       }
-                                      generationHours={
-                                        sample.generation_hours ?? null
+                                      generationTime={
+                                        sample.generation_time ?? null
+                                      }
+                                      generationUnit={
+                                        sample.generation_unit ?? null
                                       }
                                       fileName={sample.name}
                                       fileSize={sample.size}
@@ -743,7 +746,8 @@ export function AdminWorkspace({
                                 ? noteMap.get(sample.note_id)?.title ?? null
                                 : null
                             }
-                            generationHours={sample.generation_hours ?? null}
+                            generationTime={sample.generation_time ?? null}
+                            generationUnit={sample.generation_unit ?? null}
                             fileName={sample.name}
                             fileSize={sample.size}
                             audioId={`mobile-${sample.id}`}

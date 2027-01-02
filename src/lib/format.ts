@@ -42,17 +42,25 @@ export function formatStarValue(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-export function formatGenerationHours(
-  hours: number | null | undefined
-): string {
-  if (typeof hours !== "number" || !Number.isFinite(hours) || hours <= 0) {
-    return "";
+export function formatGenerationTime(
+  time: number | null | undefined,
+  unit: "s" | "m" | "h" | null | undefined
+): { compact: string; full: string } | null {
+  if (
+    typeof time !== "number" ||
+    !Number.isFinite(time) ||
+    time <= 0 ||
+    (unit !== "s" && unit !== "m" && unit !== "h")
+  ) {
+    return null;
   }
   const rounded =
-    hours >= 0.01
-      ? Math.round(hours * 100) / 100
-      : Math.round(hours * 10000) / 10000;
-  return `${rounded}h`;
+    time >= 0.01 ? Math.round(time * 100) / 100 : Math.round(time * 10000) / 10000;
+  const unitFull = unit === "s" ? "giây" : unit === "m" ? "phút" : "giờ";
+  return {
+    compact: `${rounded}${unit}`,
+    full: `${rounded} ${unitFull}`,
+  };
 }
 
 export function getSampleTags(sample: {

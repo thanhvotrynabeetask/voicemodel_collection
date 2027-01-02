@@ -7,6 +7,7 @@ import type {
   CreateVoiceModelInput,
   SampleNote,
   SampleNoteRow,
+  SampleTimeUnit,
   UpdateSampleNoteInput,
   UpdateVoiceModelInput,
   VoiceModel,
@@ -50,41 +51,70 @@ function normalizeNoteId(value: unknown): string | null {
   return null;
 }
 
-function normalizeGenerationHours(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 9999) {
+function parsePositiveNumber(value: unknown, max: number): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0 && value <= max) {
     return value;
   }
   if (typeof value === "string" && value.trim().length > 0) {
     const parsed = Number(value.trim());
-    if (Number.isFinite(parsed) && parsed > 0 && parsed <= 9999) {
+    if (Number.isFinite(parsed) && parsed > 0 && parsed <= max) {
       return parsed;
     }
   }
   return null;
 }
 
+function normalizeGenerationTime(item: Partial<VoiceSampleItem>): {
+  generation_time: number | null;
+  generation_unit: SampleTimeUnit | null;
+} {
+  const unit: SampleTimeUnit | null =
+    item.generation_unit === "s" ||
+    item.generation_unit === "m" ||
+    item.generation_unit === "h"
+      ? item.generation_unit
+      : null;
+  const time = parsePositiveNumber(item.generation_time, 999999);
+
+  if (time !== null && unit !== null) {
+    return { generation_time: time, generation_unit: unit };
+  }
+
+  // Graceful read compatibility for legacy generation_hours-only records
+  const legacyHours = parsePositiveNumber(item.generation_hours, 9999);
+  if (legacyHours !== null) {
+    return { generation_time: legacyHours, generation_unit: "h" };
+  }
+
+  return { generation_time: null, generation_unit: null };
+}
+
 function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
   if (Array.isArray(row.samples_json) && row.samples_json.length > 0) {
     return row.samples_json
       .filter((item) => item && typeof item.key === "string" && item.key.length > 0)
-      .map((item, idx) => ({
-        id: item.id || `${row.id}-${idx}`,
-        key: item.key,
-        name: item.name || "sample",
-        mime: item.mime ?? null,
-        size: parseSize(item.size),
-        gender: item.gender === "nam" || item.gender === "nu" ? item.gender : null,
-        region:
-          item.region === "bac" ||
-          item.region === "trung" ||
-          item.region === "nam"
-            ? item.region
-            : null,
-        rating: normalizeRating(item.rating),
-        note_id: normalizeNoteId(item.note_id),
-        generation_hours: normalizeGenerationHours(item.generation_hours),
-        url: buildSampleUrl(item.key),
-      }));
+      .map((item, idx) => {
+        const gen = normalizeGenerationTime(item);
+        return {
+          id: item.id || `${row.id}-${idx}`,
+          key: item.key,
+          name: item.name || "sample",
+          mime: item.mime ?? null,
+          size: parseSize(item.size),
+          gender: item.gender === "nam" || item.gender === "nu" ? item.gender : null,
+          region:
+            item.region === "bac" ||
+            item.region === "trung" ||
+            item.region === "nam"
+              ? item.region
+              : null,
+          rating: normalizeRating(item.rating),
+          note_id: normalizeNoteId(item.note_id),
+          generation_time: gen.generation_time,
+          generation_unit: gen.generation_unit,
+          url: buildSampleUrl(item.key),
+        };
+      });
   }
 
   // Fallback for legacy columns if DB migration backfill hasn't run yet
@@ -100,7 +130,8 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
       region: null,
       rating: null,
       note_id: null,
-      generation_hours: null,
+      generation_time: null,
+      generation_unit: null,
       url: buildSampleUrl(row.sample_key),
     });
   }
@@ -115,7 +146,8 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
       region: null,
       rating: null,
       note_id: null,
-      generation_hours: null,
+      generation_time: null,
+      generation_unit: null,
       url: buildSampleUrl(row.sample_female_key),
     });
   }

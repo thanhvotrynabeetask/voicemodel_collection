@@ -1,5 +1,6 @@
 export type SampleGender = "nam" | "nu";
 export type SampleRegion = "bac" | "trung" | "nam";
+export type SampleTimeUnit = "s" | "m" | "h";
 
 export interface VoiceSampleItem {
   id: string;
@@ -11,7 +12,9 @@ export interface VoiceSampleItem {
   region: SampleRegion | null;
   rating: number | null;
   note_id: string | null;
-  generation_hours: number | null;
+  generation_time: number | null;
+  generation_unit: SampleTimeUnit | null;
+  generation_hours?: number | null; // Legacy field kept optional for read backwards-compatibility
 }
 
 export interface VoiceSample extends VoiceSampleItem {
