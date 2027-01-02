@@ -64,6 +64,13 @@
   --bar-3: linear-gradient(180deg, #b0742e 0%, #864d23 100%);
   --bar-2: linear-gradient(180deg, #9b6136 0%, #754020 100%);
   --bar-1: linear-gradient(180deg, #8c523a 0%, #683324 100%);
+
+  --gender-male-bg: #cfe4f7;
+  --gender-male-text: #164e7d;
+  --gender-male-border: #8abae6;
+  --gender-female-bg: #f6d3df;
+  --gender-female-text: #8c2448;
+  --gender-female-border: #e39bb5;
 }
 
 :root[data-theme="dark"] {
@@ -130,6 +137,13 @@
   --bar-3: linear-gradient(180deg, #74c094 0%, #468a64 100%);
   --bar-2: linear-gradient(180deg, #569d7e 0%, #346951 100%);
   --bar-1: linear-gradient(180deg, #6b8578 0%, #43594e 100%);
+
+  --gender-male-bg: #1d3c52;
+  --gender-male-text: #8cd0ff;
+  --gender-male-border: #32668a;
+  --gender-female-bg: #4c2335;
+  --gender-female-text: #ff9ec0;
+  --gender-female-border: #823c5b;
 }
 
 html,

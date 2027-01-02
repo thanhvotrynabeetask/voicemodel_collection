@@ -240,14 +240,37 @@ export function AudioPlayer({
               </p>
               {displayTags.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-1">
-                  {displayTags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="shrink-0 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
+                  {displayTags.map((tag) => {
+                    const isMale = tag === "Nam";
+                    const isFemale = tag === "Nữ";
+                    const tagStyle = isMale
+                      ? {
+                          backgroundColor: "var(--gender-male-bg)",
+                          color: "var(--gender-male-text)",
+                          borderColor: "var(--gender-male-border)",
+                        }
+                      : isFemale
+                        ? {
+                            backgroundColor: "var(--gender-female-bg)",
+                            color: "var(--gender-female-text)",
+                            borderColor: "var(--gender-female-border)",
+                          }
+                        : undefined;
+
+                    return (
+                      <span
+                        key={tag}
+                        style={tagStyle}
+                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
+                          isMale || isFemale
+                            ? "border"
+                            : "bg-[var(--accent-soft)] text-[var(--accent-soft-text)]"
+                        }`}
+                      >
+                        {tag}
+                      </span>
+                    );
+                  })}
                 </div>
               ) : null}
             </div>

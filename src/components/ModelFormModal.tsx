@@ -619,6 +619,19 @@ export function ModelFormModal({
                             ] as const
                           ).map((opt) => {
                             const active = sample.gender === opt.value;
+                            const activeStyle = active
+                              ? opt.value === "nam"
+                                ? {
+                                    backgroundColor: "var(--gender-male-bg)",
+                                    color: "var(--gender-male-text)",
+                                    borderColor: "var(--gender-male-border)",
+                                  }
+                                : {
+                                    backgroundColor: "var(--gender-female-bg)",
+                                    color: "var(--gender-female-text)",
+                                    borderColor: "var(--gender-female-border)",
+                                  }
+                              : undefined;
                             return (
                               <button
                                 key={opt.value}
@@ -629,9 +642,10 @@ export function ModelFormModal({
                                     gender: active ? null : opt.value,
                                   })
                                 }
+                                style={activeStyle}
                                 className={`rounded-lg px-2 py-0.5 font-semibold cursor-pointer disabled:opacity-50 ${
                                   active
-                                    ? "neu-button-accent"
+                                    ? "border shadow-sm"
                                     : "neu-button text-[var(--text-secondary)]"
                                 }`}
                               >
