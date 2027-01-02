@@ -9,6 +9,7 @@ export interface VoiceSampleItem {
   size: number | null;
   gender: SampleGender | null;
   region: SampleRegion | null;
+  rating: number | null;
 }
 
 export interface VoiceSample extends VoiceSampleItem {

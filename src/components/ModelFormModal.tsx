@@ -17,6 +17,7 @@ import type {
   VoiceSampleItem,
 } from "@/lib/types";
 import { formatFileSize } from "@/lib/format";
+import { StarRating } from "@/components/StarRating";
 
 interface ModelFormModalProps {
   mode: "create" | "edit";
@@ -35,6 +36,7 @@ interface EditableSample {
   size: number | null;
   gender: SampleGender | null;
   region: SampleRegion | null;
+  rating: number | null;
   progress: number | null;
 }
 
@@ -128,6 +130,7 @@ export function ModelFormModal({
       size: s.size,
       gender: s.gender,
       region: s.region,
+      rating: s.rating ?? null,
       progress: null,
     }))
   );
@@ -165,6 +168,7 @@ export function ModelFormModal({
         size: file.size,
         gender: null,
         region: null,
+        rating: null,
         progress: null,
       });
     }
@@ -176,7 +180,7 @@ export function ModelFormModal({
 
   const updateSampleTag = (
     id: string,
-    patch: Partial<Pick<EditableSample, "gender" | "region">>
+    patch: Partial<Pick<EditableSample, "gender" | "region" | "rating">>
   ) => {
     setSamples((prev) =>
       prev.map((s) => (s.id === id ? { ...s, ...patch } : s))
@@ -250,6 +254,7 @@ export function ModelFormModal({
       size: sample.file.size,
       gender: sample.gender,
       region: sample.region,
+      rating: sample.rating,
     };
   };
 
@@ -295,6 +300,7 @@ export function ModelFormModal({
             size: sample.size,
             gender: sample.gender,
             region: sample.region,
+            rating: sample.rating,
           });
         }
       }
@@ -492,73 +498,89 @@ export function ModelFormModal({
                       </button>
                     </div>
 
-                    {/* Tag selectors */}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px]">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-medium text-[var(--text-subtle)]">
-                          Giọng:
-                        </span>
-                        {(
-                          [
-                            { value: "nam", label: "Nam" },
-                            { value: "nu", label: "Nữ" },
-                          ] as const
-                        ).map((opt) => {
-                          const active = sample.gender === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              disabled={submitting}
-                              onClick={() =>
-                                updateSampleTag(sample.id, {
-                                  gender: active ? null : opt.value,
-                                })
-                              }
-                              className={`rounded-lg px-2 py-0.5 font-semibold cursor-pointer disabled:opacity-50 ${
-                                active
-                                  ? "neu-button-accent"
-                                  : "neu-button text-[var(--text-secondary)]"
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
+                    {/* Tag selectors & 5-star rating */}
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px]">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-medium text-[var(--text-subtle)]">
+                            Giọng:
+                          </span>
+                          {(
+                            [
+                              { value: "nam", label: "Nam" },
+                              { value: "nu", label: "Nữ" },
+                            ] as const
+                          ).map((opt) => {
+                            const active = sample.gender === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                disabled={submitting}
+                                onClick={() =>
+                                  updateSampleTag(sample.id, {
+                                    gender: active ? null : opt.value,
+                                  })
+                                }
+                                className={`rounded-lg px-2 py-0.5 font-semibold cursor-pointer disabled:opacity-50 ${
+                                  active
+                                    ? "neu-button-accent"
+                                    : "neu-button text-[var(--text-secondary)]"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-medium text-[var(--text-subtle)]">
+                            Vùng:
+                          </span>
+                          {(
+                            [
+                              { value: "bac", label: "Bắc" },
+                              { value: "trung", label: "Trung" },
+                              { value: "nam", label: "Miền Nam" },
+                            ] as const
+                          ).map((opt) => {
+                            const active = sample.region === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                disabled={submitting}
+                                onClick={() =>
+                                  updateSampleTag(sample.id, {
+                                    region: active ? null : opt.value,
+                                  })
+                                }
+                                className={`rounded-lg px-2 py-0.5 font-semibold cursor-pointer disabled:opacity-50 ${
+                                  active
+                                    ? "neu-button-accent"
+                                    : "neu-button text-[var(--text-secondary)]"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-1.5">
                         <span className="font-medium text-[var(--text-subtle)]">
-                          Vùng:
+                          Đánh giá:
                         </span>
-                        {(
-                          [
-                            { value: "bac", label: "Bắc" },
-                            { value: "trung", label: "Trung" },
-                            { value: "nam", label: "Miền Nam" },
-                          ] as const
-                        ).map((opt) => {
-                          const active = sample.region === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              disabled={submitting}
-                              onClick={() =>
-                                updateSampleTag(sample.id, {
-                                  region: active ? null : opt.value,
-                                })
-                              }
-                              className={`rounded-lg px-2 py-0.5 font-semibold cursor-pointer disabled:opacity-50 ${
-                                active
-                                  ? "neu-button-accent"
-                                  : "neu-button text-[var(--text-secondary)]"
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
+                        <StarRating
+                          value={sample.rating}
+                          disabled={submitting}
+                          label={sample.name}
+                          onChange={(next) =>
+                            updateSampleTag(sample.id, { rating: next })
+                          }
+                        />
                       </div>
                     </div>
 

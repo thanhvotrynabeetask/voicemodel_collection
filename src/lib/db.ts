@@ -29,6 +29,13 @@ function parseSize(value: string | number | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function normalizeRating(value: unknown): number | null {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5) {
+    return value;
+  }
+  return null;
+}
+
 function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
   if (Array.isArray(row.samples_json) && row.samples_json.length > 0) {
     return row.samples_json
@@ -46,6 +53,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
           item.region === "nam"
             ? item.region
             : null,
+        rating: normalizeRating(item.rating),
         url: buildSampleUrl(item.key),
       }));
   }
@@ -61,6 +69,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
       size: parseSize(row.sample_size),
       gender: "nam",
       region: null,
+      rating: null,
       url: buildSampleUrl(row.sample_key),
     });
   }
@@ -73,6 +82,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
       size: parseSize(row.sample_female_size),
       gender: "nu",
       region: null,
+      rating: null,
       url: buildSampleUrl(row.sample_female_key),
     });
   }

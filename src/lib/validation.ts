@@ -38,6 +38,7 @@ const optionalTextSchema = (maxLen: number) =>
 
 export const sampleGenderSchema = z.enum(["nam", "nu"]).nullable();
 export const sampleRegionSchema = z.enum(["bac", "trung", "nam"]).nullable();
+export const sampleRatingSchema = z.number().int().min(1).max(5).nullable();
 
 export const voiceSampleItemSchema = z.object({
   id: z.string().trim().min(1).max(100),
@@ -55,6 +56,7 @@ export const voiceSampleItemSchema = z.object({
     }),
   gender: sampleGenderSchema.optional().default(null),
   region: sampleRegionSchema.optional().default(null),
+  rating: sampleRatingSchema.optional().default(null),
 });
 
 export const createVoiceModelSchema = z.object({

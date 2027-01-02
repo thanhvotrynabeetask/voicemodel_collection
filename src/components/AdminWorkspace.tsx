@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
   AudioLines,
   ClipboardCheck,
   ExternalLink,
   Eye,
-  FileText,
   LogOut,
   Pencil,
   Plus,
@@ -19,12 +19,13 @@ import {
 import type { EvalFormSummary, SampleNote, VoiceModel } from "@/lib/types";
 import { getDisplayHost, getSampleTags } from "@/lib/format";
 import { AudioPlayer } from "@/components/AudioPlayer";
-import { NoteDetailModal } from "@/components/NoteDetailModal";
+import { AudioRatingChartBanner } from "@/components/AudioRatingChartBanner";
 import { ModelFormModal } from "@/components/ModelFormModal";
 import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
 import { PinGate } from "@/components/PinGate";
 import { AdminSampleNotesCard } from "@/components/AdminSampleNotesCard";
 import { EvalTab } from "@/components/EvalTab";
+import { StarRating } from "@/components/StarRating";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface AdminWorkspaceProps {
@@ -48,10 +49,6 @@ export function AdminWorkspace({
     string | null
   >(null);
 
-  const [selectedNote, setSelectedNote] = useState<{
-    title: string;
-    note: string;
-  } | null>(null);
   const [formState, setFormState] = useState<{
     mode: "create" | "edit";
     model?: VoiceModel | null;
@@ -60,6 +57,39 @@ export function AdminWorkspace({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [savingRatingKeys, setSavingRatingKeys] = useState<Record<string, boolean>>({});
+  const [ratingError, setRatingError] = useState<string | null>(null);
+  const [highlightedSampleId, setHighlightedSampleId] = useState<string | null>(
+    null
+  );
+  const highlightTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleSelectChartAudio = (_modelId: string, sampleId: string) => {
+    setHighlightedSampleId(sampleId);
+    if (highlightTimerRef.current) {
+      window.clearTimeout(highlightTimerRef.current);
+    }
+    highlightTimerRef.current = window.setTimeout(() => {
+      setHighlightedSampleId(null);
+    }, 2000);
+
+    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+    const targetId = isDesktop
+      ? `sample-row-desktop-${sampleId}`
+      : `sample-row-mobile-${sampleId}`;
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
 
   const filteredModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -67,17 +97,100 @@ export function AdminWorkspace({
     return models.filter((item) => {
       return (
         item.name.toLowerCase().includes(q) ||
-        (item.note ?? "").toLowerCase().includes(q) ||
         (item.link ?? "").toLowerCase().includes(q) ||
         item.samples.some((s) => {
           const tags = getSampleTags(s).join(" ").toLowerCase();
-          return (
-            s.name.toLowerCase().includes(q) || tags.includes(q)
-          );
+          return s.name.toLowerCase().includes(q) || tags.includes(q);
         })
       );
     });
   }, [models, searchQuery]);
+
+  const handleRateSample = async (
+    modelId: string,
+    sampleId: string,
+    nextRating: number | null
+  ) => {
+    const targetModel = models.find((m) => m.id === modelId);
+    if (!targetModel) return;
+    const targetSample = targetModel.samples.find((s) => s.id === sampleId);
+    if (!targetSample) return;
+
+    const key = `${modelId}:${sampleId}`;
+    const prevRating = targetSample.rating ?? null;
+    setRatingError(null);
+    setSavingRatingKeys((prev) => ({ ...prev, [key]: true }));
+
+    // Optimistic update so the star control and column chart update immediately
+    setModels((prev) =>
+      prev.map((m) =>
+        m.id === modelId
+          ? {
+              ...m,
+              samples: m.samples.map((s) =>
+                s.id === sampleId ? { ...s, rating: nextRating } : s
+              ),
+            }
+          : m
+      )
+    );
+
+    const nextSamplesPayload = targetModel.samples.map(({ url: _url, ...s }) =>
+      s.id === sampleId ? { ...s, rating: nextRating } : s
+    );
+
+    try {
+      const res = await fetch(`/api/models/${modelId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ samples: nextSamplesPayload }),
+      });
+
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        model?: VoiceModel;
+        error?: string;
+      };
+
+      if (!res.ok || !data.model) {
+        throw new Error(data.error || "Không thể lưu đánh giá sao.");
+      }
+
+      // Sync with server response in-place (avoid jumping row order while rating)
+      setModels((prev) =>
+        prev.map((m) => (m.id === modelId ? data.model! : m))
+      );
+    } catch (err) {
+      // Rollback optimistic update on failure
+      setModels((prev) =>
+        prev.map((m) =>
+          m.id === modelId
+            ? {
+                ...m,
+                samples: m.samples.map((s) =>
+                  s.id === sampleId ? { ...s, rating: prevRating } : s
+                ),
+              }
+            : m
+        )
+      );
+      setRatingError(
+        err instanceof Error
+          ? err.message
+          : "Lỗi kết nối khi lưu đánh giá sao."
+      );
+    } finally {
+      setSavingRatingKeys((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
 
   const handleUnauthorized = () => {
     setFormState(null);
@@ -239,6 +352,12 @@ export function AdminWorkspace({
         onUnauthorized={handleUnauthorized}
       />
 
+      {/* Audio rating column chart banner */}
+      <AudioRatingChartBanner
+        models={models}
+        onSelectAudio={handleSelectChartAudio}
+      />
+
       {/* Toolbar */}
       <section className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full max-w-md">
@@ -247,7 +366,7 @@ export function AdminWorkspace({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo tên model, ghi chú hoặc link nguồn..."
+            placeholder="Tìm theo tên model, mẫu giọng hoặc link nguồn..."
             aria-label="Tìm kiếm Voice Model"
             className="neu-input w-full rounded-2xl py-3 pl-11 pr-10 text-sm"
           />
@@ -272,6 +391,26 @@ export function AdminWorkspace({
           Thêm model
         </button>
       </section>
+
+      {ratingError ? (
+        <div
+          role="alert"
+          className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-[var(--danger-soft)] px-4 py-2.5 text-xs font-medium text-[var(--danger)]"
+        >
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {ratingError}
+          </span>
+          <button
+            type="button"
+            onClick={() => setRatingError(null)}
+            aria-label="Đóng thông báo lỗi"
+            className="rounded-full p-1 hover:opacity-80 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
 
       {/* Content */}
       {filteredModels.length === 0 ? (
@@ -298,17 +437,14 @@ export function AdminWorkspace({
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)]">
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[20%]">
+                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[21%]">
                       Tên Model
                     </th>
-                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[17%]">
+                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[16%]">
                       Link nguồn
                     </th>
-                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[28%]">
-                      Mẫu giọng
-                    </th>
-                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[23%]">
-                      Ghi chú
+                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[51%]">
+                      Mẫu giọng & Đánh giá
                     </th>
                     <th className="px-5 py-4 text-right text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[12%]">
                       Thao tác
@@ -348,19 +484,40 @@ export function AdminWorkspace({
 
                       <td className="px-4 py-4 align-middle">
                         {model.samples.length > 0 ? (
-                          <div className="space-y-2">
+                          <div className="space-y-2.5">
                             {model.samples.map((sample) =>
                               sample.url ? (
-                                <AudioPlayer
+                                <div
                                   key={sample.id}
-                                  src={sample.url}
-                                  tags={getSampleTags(sample)}
-                                  fileName={sample.name}
-                                  fileSize={sample.size}
-                                  audioId={`desktop-${sample.id}`}
-                                  activeAudioId={activeAudioId}
-                                  onActivate={setActiveAudioId}
-                                />
+                                  id={`sample-row-desktop-${sample.id}`}
+                                  className={`flex flex-wrap items-center gap-3 rounded-2xl transition-all duration-300 ${
+                                    highlightedSampleId === sample.id
+                                      ? "ring-2 ring-[var(--star-filled)] bg-[var(--surface-hover)] p-1.5 -m-1.5"
+                                      : ""
+                                  }`}
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <AudioPlayer
+                                      src={sample.url}
+                                      tags={getSampleTags(sample)}
+                                      fileName={sample.name}
+                                      fileSize={sample.size}
+                                      audioId={`desktop-${sample.id}`}
+                                      activeAudioId={activeAudioId}
+                                      onActivate={setActiveAudioId}
+                                    />
+                                  </div>
+                                  <StarRating
+                                    value={sample.rating ?? null}
+                                    saving={Boolean(
+                                      savingRatingKeys[`${model.id}:${sample.id}`]
+                                    )}
+                                    label={`${model.name} - ${sample.name}`}
+                                    onChange={(next) =>
+                                      handleRateSample(model.id, sample.id, next)
+                                    }
+                                  />
+                                </div>
                               ) : null
                             )}
                           </div>
@@ -368,34 +525,6 @@ export function AdminWorkspace({
                           <span className="text-xs text-[var(--text-faint)]">
                             Chưa có mẫu giọng
                           </span>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-4 align-middle">
-                        {model.note ? (
-                          <div className="space-y-1.5">
-                            <p className="line-clamp-2 text-sm leading-relaxed text-[var(--text-body)] whitespace-pre-wrap break-words">
-                              {model.note}
-                            </p>
-                            {model.note.length > 65 ||
-                            model.note.includes("\n") ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setSelectedNote({
-                                    title: model.name,
-                                    note: model.note ?? "",
-                                  })
-                                }
-                                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
-                              >
-                                <FileText className="h-3 w-3" />
-                                Xem đầy đủ
-                              </button>
-                            ) : null}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-[var(--text-faint)]">—</span>
                         )}
                       </td>
 
@@ -480,48 +609,46 @@ export function AdminWorkspace({
                 ) : null}
 
                 {model.samples.length > 0 ? (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     {model.samples.map((sample) =>
                       sample.url ? (
-                        <AudioPlayer
+                        <div
                           key={sample.id}
-                          src={sample.url}
-                          tags={getSampleTags(sample)}
-                          fileName={sample.name}
-                          fileSize={sample.size}
-                          audioId={`mobile-${sample.id}`}
-                          activeAudioId={activeAudioId}
-                          onActivate={setActiveAudioId}
-                        />
+                          id={`sample-row-mobile-${sample.id}`}
+                          className={`flex flex-col gap-2 rounded-2xl transition-all duration-300 ${
+                            highlightedSampleId === sample.id
+                              ? "ring-2 ring-[var(--star-filled)] bg-[var(--surface-hover)] p-1.5 -m-1.5"
+                              : ""
+                          }`}
+                        >
+                          <AudioPlayer
+                            src={sample.url}
+                            tags={getSampleTags(sample)}
+                            fileName={sample.name}
+                            fileSize={sample.size}
+                            audioId={`mobile-${sample.id}`}
+                            activeAudioId={activeAudioId}
+                            onActivate={setActiveAudioId}
+                          />
+                          <div className="self-start">
+                            <StarRating
+                              value={sample.rating ?? null}
+                              saving={Boolean(
+                                savingRatingKeys[`${model.id}:${sample.id}`]
+                              )}
+                              label={`${model.name} - ${sample.name}`}
+                              onChange={(next) =>
+                                handleRateSample(model.id, sample.id, next)
+                              }
+                            />
+                          </div>
+                        </div>
                       ) : null
                     )}
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--text-faint)]">Chưa có mẫu giọng</p>
                 )}
-
-                {model.note ? (
-                  <div className="border-t border-[var(--border-divider)] pt-3">
-                    <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-body)] whitespace-pre-wrap break-words">
-                      {model.note}
-                    </p>
-                    {model.note.length > 65 || model.note.includes("\n") ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedNote({
-                            title: model.name,
-                            note: model.note ?? "",
-                          })
-                        }
-                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
-                      >
-                        <FileText className="h-3 w-3" />
-                        Xem đầy đủ
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
               </article>
             ))}
           </div>
@@ -530,14 +657,6 @@ export function AdminWorkspace({
 
         </>
       )}
-
-      {selectedNote ? (
-        <NoteDetailModal
-          title={selectedNote.title}
-          note={selectedNote.note}
-          onClose={() => setSelectedNote(null)}
-        />
-      ) : null}
 
       {formState ? (
         <ModelFormModal

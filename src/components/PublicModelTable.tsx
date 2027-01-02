@@ -1,19 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AudioLines,
   ExternalLink,
   Search,
   X,
-  FileText,
   Music,
 } from "lucide-react";
 import type { SampleNote, VoiceModel } from "@/lib/types";
 import { getDisplayHost, getSampleTags } from "@/lib/format";
 import { AudioPlayer } from "@/components/AudioPlayer";
-import { NoteDetailModal } from "@/components/NoteDetailModal";
+import { AudioRatingChartBanner } from "@/components/AudioRatingChartBanner";
 import { PublicSampleNotesCard } from "@/components/PublicSampleNotesCard";
+import { StarRating } from "@/components/StarRating";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface PublicModelTableProps {
@@ -27,10 +27,37 @@ export function PublicModelTable({
 }: PublicModelTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
-  const [selectedNote, setSelectedNote] = useState<{
-    title: string;
-    note: string;
-  } | null>(null);
+  const [highlightedSampleId, setHighlightedSampleId] = useState<string | null>(
+    null
+  );
+  const highlightTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleSelectChartAudio = (_modelId: string, sampleId: string) => {
+    setHighlightedSampleId(sampleId);
+    if (highlightTimerRef.current) {
+      window.clearTimeout(highlightTimerRef.current);
+    }
+    highlightTimerRef.current = window.setTimeout(() => {
+      setHighlightedSampleId(null);
+    }, 2000);
+
+    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+    const targetId = isDesktop
+      ? `sample-row-desktop-${sampleId}`
+      : `sample-row-mobile-${sampleId}`;
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
 
   const filteredModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -38,13 +65,10 @@ export function PublicModelTable({
     return initialModels.filter((item) => {
       return (
         item.name.toLowerCase().includes(q) ||
-        (item.note ?? "").toLowerCase().includes(q) ||
         (item.link ?? "").toLowerCase().includes(q) ||
         item.samples.some((s) => {
           const tags = getSampleTags(s).join(" ").toLowerCase();
-          return (
-            s.name.toLowerCase().includes(q) || tags.includes(q)
-          );
+          return s.name.toLowerCase().includes(q) || tags.includes(q);
         })
       );
     });
@@ -80,6 +104,12 @@ export function PublicModelTable({
       {/* Sample text notes card */}
       <PublicSampleNotesCard notes={initialNotes} />
 
+      {/* Audio rating column chart banner */}
+      <AudioRatingChartBanner
+        models={initialModels}
+        onSelectAudio={handleSelectChartAudio}
+      />
+
       {/* Search bar */}
       <section className="mb-6">
         <div className="relative max-w-md">
@@ -88,7 +118,7 @@ export function PublicModelTable({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo tên model, ghi chú hoặc link nguồn..."
+            placeholder="Tìm theo tên model, mẫu giọng hoặc link nguồn..."
             aria-label="Tìm kiếm Voice Model"
             className="neu-input w-full rounded-2xl py-3 pl-11 pr-10 text-sm"
           />
@@ -124,23 +154,20 @@ export function PublicModelTable({
         </div>
       ) : (
         <>
-          {/* Desktop Table (4 columns) */}
+          {/* Desktop Table (3 columns) */}
           <div className="neu-card hidden overflow-hidden rounded-3xl md:block">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)]">
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[22%]">
+                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[24%]">
                       Tên Model
                     </th>
                     <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[20%]">
                       Link nguồn
                     </th>
-                    <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[30%]">
-                      Mẫu giọng
-                    </th>
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[28%]">
-                      Ghi chú
+                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-[56%]">
+                      Mẫu giọng & Đánh giá
                     </th>
                   </tr>
                 </thead>
@@ -175,21 +202,37 @@ export function PublicModelTable({
                         )}
                       </td>
 
-                      <td className="px-5 py-4 align-middle">
+                      <td className="px-6 py-4 align-middle">
                         {model.samples.length > 0 ? (
-                          <div className="space-y-2">
+                          <div className="space-y-2.5">
                             {model.samples.map((sample) =>
                               sample.url ? (
-                                <AudioPlayer
+                                <div
                                   key={sample.id}
-                                  src={sample.url}
-                                  tags={getSampleTags(sample)}
-                                  fileName={sample.name}
-                                  fileSize={sample.size}
-                                  audioId={`desktop-${sample.id}`}
-                                  activeAudioId={activeAudioId}
-                                  onActivate={setActiveAudioId}
-                                />
+                                  id={`sample-row-desktop-${sample.id}`}
+                                  className={`flex flex-wrap items-center gap-3 rounded-2xl transition-all duration-300 ${
+                                    highlightedSampleId === sample.id
+                                      ? "ring-2 ring-[var(--star-filled)] bg-[var(--surface-hover)] p-1.5 -m-1.5"
+                                      : ""
+                                  }`}
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <AudioPlayer
+                                      src={sample.url}
+                                      tags={getSampleTags(sample)}
+                                      fileName={sample.name}
+                                      fileSize={sample.size}
+                                      audioId={`desktop-${sample.id}`}
+                                      activeAudioId={activeAudioId}
+                                      onActivate={setActiveAudioId}
+                                    />
+                                  </div>
+                                  <StarRating
+                                    value={sample.rating ?? null}
+                                    readOnly
+                                    label={`${model.name} - ${sample.name}`}
+                                  />
+                                </div>
                               ) : null
                             )}
                           </div>
@@ -197,33 +240,6 @@ export function PublicModelTable({
                           <span className="text-xs text-[var(--text-faint)]">
                             Chưa có mẫu giọng
                           </span>
-                        )}
-                      </td>
-
-                      <td className="px-6 py-4 align-middle">
-                        {model.note ? (
-                          <div className="space-y-1.5">
-                            <p className="line-clamp-2 text-sm leading-relaxed text-[var(--text-body)] whitespace-pre-wrap break-words">
-                              {model.note}
-                            </p>
-                            {model.note.length > 75 || model.note.includes("\n") ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setSelectedNote({
-                                    title: model.name,
-                                    note: model.note ?? "",
-                                  })
-                                }
-                                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
-                              >
-                                <FileText className="h-3 w-3" />
-                                Xem đầy đủ
-                              </button>
-                            ) : null}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-[var(--text-faint)]">—</span>
                         )}
                       </td>
                     </tr>
@@ -258,61 +274,46 @@ export function PublicModelTable({
                 </div>
 
                 {model.samples.length > 0 ? (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     {model.samples.map((sample) =>
                       sample.url ? (
-                        <AudioPlayer
+                        <div
                           key={sample.id}
-                          src={sample.url}
-                          tags={getSampleTags(sample)}
-                          fileName={sample.name}
-                          fileSize={sample.size}
-                          audioId={`mobile-${sample.id}`}
-                          activeAudioId={activeAudioId}
-                          onActivate={setActiveAudioId}
-                        />
+                          id={`sample-row-mobile-${sample.id}`}
+                          className={`flex flex-col gap-2 rounded-2xl transition-all duration-300 ${
+                            highlightedSampleId === sample.id
+                              ? "ring-2 ring-[var(--star-filled)] bg-[var(--surface-hover)] p-1.5 -m-1.5"
+                              : ""
+                          }`}
+                        >
+                          <AudioPlayer
+                            src={sample.url}
+                            tags={getSampleTags(sample)}
+                            fileName={sample.name}
+                            fileSize={sample.size}
+                            audioId={`mobile-${sample.id}`}
+                            activeAudioId={activeAudioId}
+                            onActivate={setActiveAudioId}
+                          />
+                          <div className="self-start">
+                            <StarRating
+                              value={sample.rating ?? null}
+                              readOnly
+                              label={`${model.name} - ${sample.name}`}
+                            />
+                          </div>
+                        </div>
                       ) : null
                     )}
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--text-faint)]">Chưa có mẫu giọng</p>
                 )}
-
-                {model.note ? (
-                  <div className="border-t border-[var(--border-divider)] pt-3">
-                    <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-body)] whitespace-pre-wrap break-words">
-                      {model.note}
-                    </p>
-                    {model.note.length > 75 || model.note.includes("\n") ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedNote({
-                            title: model.name,
-                            note: model.note ?? "",
-                          })
-                        }
-                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
-                      >
-                        <FileText className="h-3 w-3" />
-                        Xem đầy đủ
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
               </article>
             ))}
           </div>
         </>
       )}
-
-      {selectedNote ? (
-        <NoteDetailModal
-          title={selectedNote.title}
-          note={selectedNote.note}
-          onClose={() => setSelectedNote(null)}
-        />
-      ) : null}
     </div>
   );
 }
