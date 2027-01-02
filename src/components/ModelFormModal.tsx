@@ -8,7 +8,6 @@ import {
   Trash2,
   FileAudio,
   AlertCircle,
-  GripVertical,
   Plus,
 } from "lucide-react";
 import type {
@@ -154,8 +153,6 @@ export function ModelFormModal({
   const [submitting, setSubmitting] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [draggedSampleId, setDraggedSampleId] = useState<string | null>(null);
-  const [dragOverSampleId, setDragOverSampleId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -223,66 +220,6 @@ export function ModelFormModal({
 
   const removeSample = (id: string) => {
     setSamples((prev) => prev.filter((s) => s.id !== id));
-  };
-
-  const handleSampleDragStart = (
-    e: React.DragEvent<HTMLDivElement>,
-    sampleId: string
-  ) => {
-    if (samples.length <= 1 || submitting) {
-      e.preventDefault();
-      return;
-    }
-    setDraggedSampleId(sampleId);
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", sampleId);
-  };
-
-  const handleSampleDragOver = (
-    e: React.DragEvent<HTMLDivElement>,
-    targetId: string
-  ) => {
-    if (!draggedSampleId || draggedSampleId === targetId) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    if (dragOverSampleId !== targetId) {
-      setDragOverSampleId(targetId);
-    }
-  };
-
-  const handleSampleDragLeave = (
-    e: React.DragEvent<HTMLDivElement>,
-    targetId: string
-  ) => {
-    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-      setDragOverSampleId((curr) => (curr === targetId ? null : curr));
-    }
-  };
-
-  const handleSampleDrop = (
-    e: React.DragEvent<HTMLDivElement>,
-    targetId: string
-  ) => {
-    e.preventDefault();
-    const sourceId = draggedSampleId || e.dataTransfer.getData("text/plain");
-    setDraggedSampleId(null);
-    setDragOverSampleId(null);
-    if (!sourceId || sourceId === targetId || submitting) return;
-
-    setSamples((prev) => {
-      const fromIdx = prev.findIndex((s) => s.id === sourceId);
-      const toIdx = prev.findIndex((s) => s.id === targetId);
-      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return prev;
-      const next = [...prev];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
-      return next;
-    });
-  };
-
-  const handleSampleDragEnd = () => {
-    setDraggedSampleId(null);
-    setDragOverSampleId(null);
   };
 
   const parseSampleGenerationTime = (
@@ -628,40 +565,13 @@ export function ModelFormModal({
               </button>
             ) : (
               <div className="space-y-2.5">
-                {samples.map((sample) => {
-                  const canDrag = samples.length > 1 && !submitting;
-                  const isDragging = draggedSampleId === sample.id;
-                  const isDragOver =
-                    dragOverSampleId === sample.id &&
-                    draggedSampleId !== sample.id;
-                  return (
+                {samples.map((sample) => (
                   <div
                     key={sample.id}
-                    draggable={canDrag}
-                    onDragStart={(e) => handleSampleDragStart(e, sample.id)}
-                    onDragOver={(e) => handleSampleDragOver(e, sample.id)}
-                    onDragLeave={(e) => handleSampleDragLeave(e, sample.id)}
-                    onDrop={(e) => handleSampleDrop(e, sample.id)}
-                    onDragEnd={handleSampleDragEnd}
-                    className={`neu-inset rounded-2xl px-3.5 py-3 space-y-2.5 transition-all duration-150 ${
-                      canDrag ? "cursor-grab active:cursor-grabbing" : ""
-                    } ${isDragging ? "opacity-45 scale-[0.98]" : ""} ${
-                      isDragOver
-                        ? "ring-2 ring-[var(--accent)] bg-[var(--surface-hover)]"
-                        : ""
-                    }`}
+                    className="neu-inset rounded-2xl px-3.5 py-3 space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 flex-1 items-start gap-2">
-                        {samples.length > 1 ? (
-                          <span
-                            className="mt-2 shrink-0 text-[var(--text-subtle)]"
-                            title="Kéo thả để sắp xếp mẫu giọng"
-                            aria-hidden="true"
-                          >
-                            <GripVertical className="h-4 w-4" />
-                          </span>
-                        ) : null}
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
                         <FileAudio className="mt-2 h-4 w-4 shrink-0 text-[var(--accent)]" />
                         <div className="min-w-0 flex-1 space-y-1">
                           <input
@@ -912,8 +822,7 @@ export function ModelFormModal({
                       </div>
                     ) : null}
                   </div>
-                  );
-                })}
+                ))}
               </div>
             )}
           </div>
