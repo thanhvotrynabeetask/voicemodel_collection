@@ -236,11 +236,14 @@ export function AudioPlayer({
             </p>
             {genTimeInfo ? (
               <span
-                className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--accent-text)]"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--accent-text)] whitespace-nowrap"
                 title={`Thời gian tạo audio: ${genTimeInfo.full}`}
               >
                 <Clock className="h-2.5 w-2.5 shrink-0" />
-                {genTimeInfo.compact}
+                <span className="font-medium text-[var(--text-subtle)]">
+                  Gen Time:
+                </span>
+                <span>{genTimeInfo.compact}</span>
               </span>
             ) : null}
           </div>
