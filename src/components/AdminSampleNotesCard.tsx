@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  GripVertical,
   Loader2,
   Pencil,
   Plus,
@@ -39,7 +40,11 @@ export function AdminSampleNotesCard({
   const [content, setContent] = useState("");
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reorderError, setReorderError] = useState<string | null>(null);
 
   const openCreate = () => {
     setExpanded(true);
@@ -124,14 +129,12 @@ export function AdminSampleNotesCard({
       }
 
       const saved = data.note;
-      setNotes((prev) => {
-        const exists = prev.some((n) => n.id === saved.id);
-        const next = exists
-          ? [saved, ...prev.filter((n) => n.id !== saved.id)]
-          : [saved, ...prev];
-        onNotesChange?.(next);
-        return next;
-      });
+      const exists = notes.some((n) => n.id === saved.id);
+      const next = exists
+        ? notes.map((n) => (n.id === saved.id ? saved : n))
+        : [saved, ...notes];
+      setNotes(next);
+      onNotesChange?.(next);
       setEditorMode(null);
       setEditingId(null);
       setTitle("");
@@ -157,11 +160,9 @@ export function AdminSampleNotesCard({
         setError(data.error || "Không thể xóa ghi chú mẫu.");
         return;
       }
-      setNotes((prev) => {
-        const next = prev.filter((n) => n.id !== id);
-        onNotesChange?.(next);
-        return next;
-      });
+      const next = notes.filter((n) => n.id !== id);
+      setNotes(next);
+      onNotesChange?.(next);
       if (editingId === id) {
         closeEditor();
       }
@@ -169,6 +170,108 @@ export function AdminSampleNotesCard({
       setError("Lỗi kết nối máy chủ khi xóa ghi chú mẫu.");
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleDragStart = (
+    e: React.DragEvent<HTMLDivElement>,
+    noteId: string
+  ) => {
+    if (notes.length <= 1 || reordering) {
+      e.preventDefault();
+      return;
+    }
+    setDraggedId(noteId);
+    setReorderError(null);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", noteId);
+  };
+
+  const handleDragOver = (
+    e: React.DragEvent<HTMLDivElement>,
+    targetId: string
+  ) => {
+    if (!draggedId || draggedId === targetId) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (dragOverId !== targetId) {
+      setDragOverId(targetId);
+    }
+  };
+
+  const handleDragLeave = (
+    e: React.DragEvent<HTMLDivElement>,
+    targetId: string
+  ) => {
+    // Only clear when actually leaving the card (not moving into child elements)
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setDragOverId((current) => (current === targetId ? null : current));
+    }
+  };
+
+  const handleDragEnd = () => {
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+
+  const handleDrop = async (
+    e: React.DragEvent<HTMLDivElement>,
+    targetId: string
+  ) => {
+    e.preventDefault();
+    const sourceId = draggedId || e.dataTransfer.getData("text/plain");
+    setDraggedId(null);
+    setDragOverId(null);
+
+    if (!sourceId || sourceId === targetId || reordering) return;
+
+    const fromIndex = notes.findIndex((n) => n.id === sourceId);
+    const toIndex = notes.findIndex((n) => n.id === targetId);
+    if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) return;
+
+    const previous = notes;
+    const next = [...notes];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+
+    // Optimistic reorder + sync parent dropdowns immediately
+    setNotes(next);
+    onNotesChange?.(next);
+    setReordering(true);
+    setReorderError(null);
+
+    try {
+      const res = await fetch("/api/notes/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderedIds: next.map((n) => n.id) }),
+      });
+
+      if (res.status === 401) {
+        onUnauthorized();
+        return;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        notes?: SampleNote[];
+        error?: string;
+      };
+
+      if (!res.ok || !Array.isArray(data.notes)) {
+        setNotes(previous);
+        onNotesChange?.(previous);
+        setReorderError(data.error || "Không thể lưu thứ tự ghi chú mẫu.");
+        return;
+      }
+
+      setNotes(data.notes);
+      onNotesChange?.(data.notes);
+    } catch {
+      setNotes(previous);
+      onNotesChange?.(previous);
+      setReorderError("Lỗi kết nối máy chủ khi lưu thứ tự ghi chú.");
+    } finally {
+      setReordering(false);
     }
   };
 
@@ -188,7 +291,16 @@ export function AdminSampleNotesCard({
               Text mẫu để test giọng
             </h2>
             <p className="text-[11px] text-[var(--text-muted)]">
-              {notes.length} đoạn mẫu • lưu gọn các câu text hay dùng để sample
+              {notes.length} đoạn mẫu •{" "}
+              {notes.length > 1
+                ? "kéo thả để sắp xếp vị trí"
+                : "lưu gọn các câu text hay dùng để sample"}
+              {reordering ? (
+                <span className="ml-2 inline-flex items-center gap-1 font-medium text-[var(--accent)]">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Đang lưu thứ tự...
+                </span>
+              ) : null}
             </p>
           </div>
           <span className="ml-2 text-[var(--text-muted)]">
@@ -276,6 +388,13 @@ export function AdminSampleNotesCard({
         </form>
       ) : null}
 
+      {reorderError ? (
+        <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-xs font-medium text-[var(--danger)]">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          {reorderError}
+        </p>
+      ) : null}
+
       {expanded ? (
         notes.length === 0 ? (
           <p className="mt-3 text-xs text-[var(--text-muted)]">
@@ -284,61 +403,90 @@ export function AdminSampleNotesCard({
           </p>
         ) : (
           <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {notes.map((note) => (
-              <div
-                key={note.id}
-                className="neu-inset flex flex-col justify-between gap-2 rounded-2xl px-3.5 py-2.5"
-              >
-                <button
-                  type="button"
-                  onClick={() => setViewingNote(note)}
-                  className="min-w-0 text-left cursor-pointer"
-                  title="Bấm để xem toàn bộ"
+            {notes.map((note) => {
+              const isDragging = draggedId === note.id;
+              const isDragOver = dragOverId === note.id && draggedId !== note.id;
+              const canDrag = notes.length > 1 && !reordering;
+
+              return (
+                <div
+                  key={note.id}
+                  draggable={canDrag}
+                  onDragStart={(e) => handleDragStart(e, note.id)}
+                  onDragOver={(e) => handleDragOver(e, note.id)}
+                  onDragLeave={(e) => handleDragLeave(e, note.id)}
+                  onDrop={(e) => handleDrop(e, note.id)}
+                  onDragEnd={handleDragEnd}
+                  className={`neu-inset flex flex-col justify-between gap-2 rounded-2xl px-3.5 py-2.5 transition-all duration-150 ${
+                    canDrag ? "cursor-grab active:cursor-grabbing" : ""
+                  } ${isDragging ? "opacity-45 scale-[0.98]" : ""} ${
+                    isDragOver
+                      ? "ring-2 ring-[var(--accent)] bg-[var(--surface-hover)] scale-[1.01]"
+                      : ""
+                  }`}
                 >
-                  <p className="truncate text-xs font-semibold text-[var(--text-main)]">
-                    {note.title}
-                  </p>
-                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-[var(--text-body)]">
-                    {note.content}
-                  </p>
-                </button>
-                <div className="flex items-center justify-end gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(note)}
-                    title={copiedId === note.id ? "Đã sao chép" : "Sao chép"}
-                    className="neu-button flex h-7 w-7 items-center justify-center rounded-lg text-[var(--accent-text)] cursor-pointer"
-                  >
-                    {copiedId === note.id ? (
-                      <Check className="h-3.5 w-3.5" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openEdit(note)}
-                    title="Sửa note"
-                    className="neu-button flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
-                  >
-                    <Pencil className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(note.id)}
-                    disabled={deletingId === note.id}
-                    title="Xóa note"
-                    className="neu-button flex h-7 w-7 items-center justify-center rounded-lg text-[var(--danger)] cursor-pointer disabled:opacity-50"
-                  >
-                    {deletingId === note.id ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-3 w-3" />
-                    )}
-                  </button>
+                  <div className="flex items-start gap-2">
+                    {notes.length > 1 ? (
+                      <span
+                        className="mt-0.5 shrink-0 text-[var(--text-subtle)] hover:text-[var(--text-main)]"
+                        title="Kéo thả để sắp xếp"
+                        aria-hidden="true"
+                      >
+                        <GripVertical className="h-3.5 w-3.5" />
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setViewingNote(note)}
+                      className="min-w-0 flex-1 text-left cursor-pointer"
+                      title="Bấm để xem toàn bộ"
+                    >
+                      <p className="truncate text-xs font-semibold text-[var(--text-main)]">
+                        {note.title}
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-[var(--text-body)]">
+                        {note.content}
+                      </p>
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(note)}
+                      title={copiedId === note.id ? "Đã sao chép" : "Sao chép"}
+                      className="neu-button flex h-7 w-7 items-center justify-center rounded-lg text-[var(--accent-text)] cursor-pointer"
+                    >
+                      {copiedId === note.id ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEdit(note)}
+                      title="Sửa note"
+                      className="neu-button flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(note.id)}
+                      disabled={deletingId === note.id}
+                      title="Xóa note"
+                      className="neu-button flex h-7 w-7 items-center justify-center rounded-lg text-[var(--danger)] cursor-pointer disabled:opacity-50"
+                    >
+                      {deletingId === note.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3 w-3" />
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )
       ) : null}

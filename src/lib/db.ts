@@ -125,10 +125,12 @@ function mapRow(row: VoiceModelRow): VoiceModel {
 }
 
 function mapNoteRow(row: SampleNoteRow): SampleNote {
+  const parsedOrder = Number(row.sort_order ?? 0);
   return {
     id: row.id,
     title: row.title,
     content: row.content,
+    sort_order: Number.isFinite(parsedOrder) ? parsedOrder : 0,
     created_at:
       row.created_at instanceof Date
         ? row.created_at.toISOString()
@@ -394,12 +396,31 @@ export async function deleteVoiceModel(id: string): Promise<{
 
 /* ==================== Sample Notes ==================== */
 
+let ensureNotesSortOrderPromise: Promise<void> | null = null;
+
+async function ensureNotesSortOrderColumn(): Promise<void> {
+  if (!ensureNotesSortOrderPromise) {
+    ensureNotesSortOrderPromise = (async () => {
+      const sql = getSql();
+      await sql`
+        ALTER TABLE sample_notes
+        ADD COLUMN IF NOT EXISTS sort_order INT NOT NULL DEFAULT 0
+      `;
+    })().catch((err) => {
+      ensureNotesSortOrderPromise = null;
+      throw err;
+    });
+  }
+  await ensureNotesSortOrderPromise;
+}
+
 export async function listSampleNotes(): Promise<SampleNote[]> {
+  await ensureNotesSortOrderColumn();
   const sql = getSql();
   const rows = (await sql`
-    SELECT id, title, content, created_at, updated_at
+    SELECT id, title, content, sort_order, created_at, updated_at
     FROM sample_notes
-    ORDER BY updated_at DESC, created_at DESC
+    ORDER BY sort_order ASC, updated_at DESC, created_at DESC
   `) as SampleNoteRow[];
   return rows.map(mapNoteRow);
 }
@@ -407,9 +428,10 @@ export async function listSampleNotes(): Promise<SampleNote[]> {
 export async function getSampleNoteById(
   id: string
 ): Promise<SampleNote | null> {
+  await ensureNotesSortOrderColumn();
   const sql = getSql();
   const rows = (await sql`
-    SELECT id, title, content, created_at, updated_at
+    SELECT id, title, content, sort_order, created_at, updated_at
     FROM sample_notes
     WHERE id = ${id}::uuid
     LIMIT 1
@@ -421,11 +443,16 @@ export async function getSampleNoteById(
 export async function createSampleNote(
   input: CreateSampleNoteInput
 ): Promise<SampleNote> {
+  await ensureNotesSortOrderColumn();
   const sql = getSql();
   const rows = (await sql`
-    INSERT INTO sample_notes (title, content)
-    VALUES (${input.title}, ${input.content})
-    RETURNING id, title, content, created_at, updated_at
+    INSERT INTO sample_notes (title, content, sort_order)
+    VALUES (
+      ${input.title},
+      ${input.content},
+      COALESCE((SELECT MIN(sort_order) FROM sample_notes), 1) - 1
+    )
+    RETURNING id, title, content, sort_order, created_at, updated_at
   `) as SampleNoteRow[];
   return mapNoteRow(rows[0]);
 }
@@ -434,6 +461,7 @@ export async function updateSampleNote(
   id: string,
   input: UpdateSampleNoteInput
 ): Promise<SampleNote | null> {
+  await ensureNotesSortOrderColumn();
   const sql = getSql();
   const existing = await getSampleNoteById(id);
   if (!existing) return null;
@@ -449,11 +477,27 @@ export async function updateSampleNote(
       content = ${nextContent},
       updated_at = NOW()
     WHERE id = ${id}::uuid
-    RETURNING id, title, content, created_at, updated_at
+    RETURNING id, title, content, sort_order, created_at, updated_at
   `) as SampleNoteRow[];
 
   if (rows.length === 0) return null;
   return mapNoteRow(rows[0]);
+}
+
+export async function reorderSampleNotes(
+  orderedIds: string[]
+): Promise<SampleNote[]> {
+  await ensureNotesSortOrderColumn();
+  const sql = getSql();
+
+  await sql`
+    UPDATE sample_notes AS s
+    SET sort_order = (t.ord - 1)::int
+    FROM unnest(${orderedIds}::uuid[]) WITH ORDINALITY AS t(id, ord)
+    WHERE s.id = t.id
+  `;
+
+  return listSampleNotes();
 }
 
 export async function deleteSampleNote(id: string): Promise<boolean> {

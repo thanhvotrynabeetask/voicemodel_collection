@@ -123,6 +123,16 @@ export const updateSampleNoteSchema = z.object({
     .optional(),
 });
 
+export const reorderSampleNotesSchema = z.object({
+  orderedIds: z
+    .array(z.string().trim().uuid("ID ghi chú không hợp lệ."))
+    .min(1, "Danh sách sắp xếp trống.")
+    .max(200, "Quá nhiều ghi chú trong một lần sắp xếp.")
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: "Danh sách sắp xếp chứa ID trùng lặp.",
+    }),
+});
+
 export const presignRequestSchema = z.object({
   fileName: z
     .string()

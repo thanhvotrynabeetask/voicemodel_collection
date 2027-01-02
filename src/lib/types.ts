@@ -63,6 +63,7 @@ export interface SampleNoteRow {
   id: string;
   title: string;
   content: string;
+  sort_order?: number | string | null;
   created_at: string | Date;
   updated_at: string | Date;
 }
@@ -71,6 +72,7 @@ export interface SampleNote {
   id: string;
   title: string;
   content: string;
+  sort_order: number;
   created_at: string;
   updated_at: string;
 }

@@ -64,9 +64,16 @@ CREATE TABLE IF NOT EXISTS sample_notes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL,
   content TEXT NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE sample_notes
+  ADD COLUMN IF NOT EXISTS sort_order INT NOT NULL DEFAULT 0;
+
+CREATE INDEX IF NOT EXISTS idx_sample_notes_sort_order
+  ON sample_notes (sort_order ASC, updated_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_sample_notes_updated_at
   ON sample_notes (updated_at DESC);
