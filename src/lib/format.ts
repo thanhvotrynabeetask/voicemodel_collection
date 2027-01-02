@@ -72,6 +72,6 @@ export function getSampleTags(sample: {
   if (sample.gender === "nu") tags.push("Nữ");
   if (sample.region === "bac") tags.push("Bắc");
   if (sample.region === "trung") tags.push("Trung");
-  if (sample.region === "nam") tags.push("Miền Nam");
+  if (sample.region === "nam") tags.push("Nam");
   return tags;
 }

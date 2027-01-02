@@ -321,7 +321,8 @@ export function PublicModelTable({
                                   <div className="min-w-0 flex-1">
                                     <AudioPlayer
                                       src={sample.url}
-                                      tags={getSampleTags(sample)}
+                                      gender={sample.gender}
+                                      region={sample.region}
                                       noteTitle={
                                         sample.note_id
                                           ? noteMap.get(sample.note_id)?.title ?? null
@@ -402,7 +403,8 @@ export function PublicModelTable({
                         >
                           <AudioPlayer
                             src={sample.url}
-                            tags={getSampleTags(sample)}
+                            gender={sample.gender}
+                            region={sample.region}
                             noteTitle={
                               sample.note_id
                                 ? noteMap.get(sample.note_id)?.title ?? null

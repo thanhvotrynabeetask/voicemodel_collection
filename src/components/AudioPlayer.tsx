@@ -11,12 +11,14 @@ import {
   Clock,
 } from "lucide-react";
 import { formatDuration, formatGenerationTime } from "@/lib/format";
-import type { SampleTimeUnit } from "@/lib/types";
+import type { SampleGender, SampleRegion, SampleTimeUnit } from "@/lib/types";
 
 interface AudioPlayerProps {
   src: string;
   label?: string;
   tags?: string[];
+  gender?: SampleGender | null;
+  region?: SampleRegion | null;
   noteTitle?: string | null;
   generationTime?: number | null;
   generationUnit?: SampleTimeUnit | null;
@@ -48,6 +50,8 @@ export function AudioPlayer({
   src,
   label,
   tags,
+  gender,
+  region,
   noteTitle,
   generationTime,
   generationUnit,
@@ -140,7 +144,19 @@ export function AudioPlayer({
   const progress =
     duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
-  const displayTags = tags && tags.length > 0 ? tags : label ? [label] : [];
+  const hasExplicitMeta = gender !== undefined || region !== undefined;
+  const fallbackTags = tags && tags.length > 0 ? tags : label ? [label] : [];
+  const regionLabel =
+    region === "bac"
+      ? "Bắc"
+      : region === "trung"
+        ? "Trung"
+        : region === "nam"
+          ? "Nam"
+          : null;
+  const showTagRow = hasExplicitMeta
+    ? Boolean(gender || regionLabel)
+    : fallbackTags.length > 0;
   const genTimeInfo = formatGenerationTime(generationTime, generationUnit);
   const gpuLabel = gpu?.trim() || null;
 
@@ -238,39 +254,49 @@ export function AudioPlayer({
               >
                 {fileName || "Mẫu giọng"}
               </p>
-              {displayTags.length > 0 ? (
+              {showTagRow ? (
                 <div className="flex flex-wrap items-center gap-1">
-                  {displayTags.map((tag) => {
-                    const isMale = tag === "Nam";
-                    const isFemale = tag === "Nữ";
-                    const tagStyle = isMale
-                      ? {
-                          backgroundColor: "var(--gender-male-bg)",
-                          color: "var(--gender-male-text)",
-                          borderColor: "var(--gender-male-border)",
-                        }
-                      : isFemale
-                        ? {
+                  {hasExplicitMeta ? (
+                    <>
+                      {gender === "nam" ? (
+                        <span
+                          style={{
+                            backgroundColor: "var(--gender-male-bg)",
+                            color: "var(--gender-male-text)",
+                            borderColor: "var(--gender-male-border)",
+                          }}
+                          className="shrink-0 rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+                        >
+                          Nam
+                        </span>
+                      ) : gender === "nu" ? (
+                        <span
+                          style={{
                             backgroundColor: "var(--gender-female-bg)",
                             color: "var(--gender-female-text)",
                             borderColor: "var(--gender-female-border)",
-                          }
-                        : undefined;
-
-                    return (
+                          }}
+                          className="shrink-0 rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+                        >
+                          Nữ
+                        </span>
+                      ) : null}
+                      {regionLabel ? (
+                        <span className="shrink-0 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]">
+                          {regionLabel}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : (
+                    fallbackTags.map((tag) => (
                       <span
                         key={tag}
-                        style={tagStyle}
-                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
-                          isMale || isFemale
-                            ? "border"
-                            : "bg-[var(--accent-soft)] text-[var(--accent-soft-text)]"
-                        }`}
+                        className="shrink-0 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]"
                       >
                         {tag}
                       </span>
-                    );
-                  })}
+                    ))
+                  )}
                 </div>
               ) : null}
             </div>

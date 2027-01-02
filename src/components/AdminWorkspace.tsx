@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   ExternalLink,
   Eye,
+  GripVertical,
   LogOut,
   Pencil,
   Plus,
@@ -66,6 +67,15 @@ export function AdminWorkspace({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [savingRatingKeys, setSavingRatingKeys] = useState<Record<string, boolean>>({});
+  const [reorderingModelIds, setReorderingModelIds] = useState<Record<string, boolean>>({});
+  const [draggedSample, setDraggedSample] = useState<{
+    modelId: string;
+    sampleId: string;
+  } | null>(null);
+  const [dragOverSample, setDragOverSample] = useState<{
+    modelId: string;
+    sampleId: string;
+  } | null>(null);
   const [ratingError, setRatingError] = useState<string | null>(null);
   const [highlightedSampleId, setHighlightedSampleId] = useState<string | null>(
     null
@@ -176,6 +186,150 @@ export function AdminWorkspace({
 
     return result;
   }, [models, searchQuery, ratingFilter, textFilter, hasSampleFilter, noteMap]);
+
+  const handleSampleDragStart = (
+    e: React.DragEvent<HTMLDivElement>,
+    modelId: string,
+    sampleId: string,
+    totalCount: number
+  ) => {
+    if (totalCount <= 1 || reorderingModelIds[modelId]) {
+      e.preventDefault();
+      return;
+    }
+    setDraggedSample({ modelId, sampleId });
+    setRatingError(null);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", `${modelId}:${sampleId}`);
+  };
+
+  const handleSampleDragOver = (
+    e: React.DragEvent<HTMLDivElement>,
+    modelId: string,
+    sampleId: string
+  ) => {
+    if (
+      !draggedSample ||
+      draggedSample.modelId !== modelId ||
+      draggedSample.sampleId === sampleId
+    ) {
+      return;
+    }
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (
+      dragOverSample?.modelId !== modelId ||
+      dragOverSample?.sampleId !== sampleId
+    ) {
+      setDragOverSample({ modelId, sampleId });
+    }
+  };
+
+  const handleSampleDragLeave = (
+    e: React.DragEvent<HTMLDivElement>,
+    modelId: string,
+    sampleId: string
+  ) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setDragOverSample((curr) =>
+        curr?.modelId === modelId && curr?.sampleId === sampleId ? null : curr
+      );
+    }
+  };
+
+  const handleSampleDragEnd = () => {
+    setDraggedSample(null);
+    setDragOverSample(null);
+  };
+
+  const handleSampleDrop = async (
+    e: React.DragEvent<HTMLDivElement>,
+    modelId: string,
+    targetSampleId: string
+  ) => {
+    e.preventDefault();
+    const raw = e.dataTransfer.getData("text/plain");
+    const [rawModelId, rawSampleId] = raw ? raw.split(":") : ["", ""];
+    const sourceModelId = draggedSample?.modelId || rawModelId;
+    const sourceSampleId = draggedSample?.sampleId || rawSampleId;
+
+    setDraggedSample(null);
+    setDragOverSample(null);
+
+    if (
+      !sourceModelId ||
+      !sourceSampleId ||
+      sourceModelId !== modelId ||
+      sourceSampleId === targetSampleId ||
+      reorderingModelIds[modelId]
+    ) {
+      return;
+    }
+
+    // Always reorder inside the FULL model samples array (safe even when filters are active)
+    const fullModel = models.find((m) => m.id === modelId);
+    if (!fullModel) return;
+
+    const fromIdx = fullModel.samples.findIndex((s) => s.id === sourceSampleId);
+    const toIdx = fullModel.samples.findIndex((s) => s.id === targetSampleId);
+    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+    const prevSamples = fullModel.samples;
+    const nextSamples = [...fullModel.samples];
+    const [moved] = nextSamples.splice(fromIdx, 1);
+    nextSamples.splice(toIdx, 0, moved);
+
+    setReorderingModelIds((prev) => ({ ...prev, [modelId]: true }));
+    setRatingError(null);
+
+    // Optimistic update in-place
+    setModels((prev) =>
+      prev.map((m) => (m.id === modelId ? { ...m, samples: nextSamples } : m))
+    );
+
+    const nextSamplesPayload = nextSamples.map(({ url: _url, ...s }) => s);
+
+    try {
+      const res = await fetch(`/api/models/${modelId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ samples: nextSamplesPayload }),
+      });
+
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        model?: VoiceModel;
+        error?: string;
+      };
+
+      if (!res.ok || !data.model) {
+        throw new Error(data.error || "Không thể lưu thứ tự mẫu giọng.");
+      }
+
+      setModels((prev) =>
+        prev.map((m) => (m.id === modelId ? data.model! : m))
+      );
+    } catch (err) {
+      setModels((prev) =>
+        prev.map((m) => (m.id === modelId ? { ...m, samples: prevSamples } : m))
+      );
+      setRatingError(
+        err instanceof Error
+          ? err.message
+          : "Lỗi kết nối khi lưu thứ tự mẫu giọng."
+      );
+    } finally {
+      setReorderingModelIds((prev) => {
+        const next = { ...prev };
+        delete next[modelId];
+        return next;
+      });
+    }
+  };
 
   const handleRateSample = async (
     modelId: string,
@@ -591,21 +745,74 @@ export function AdminWorkspace({
                       <td className="px-4 py-4 align-middle">
                         {model.samples.length > 0 ? (
                           <div className="space-y-2.5">
-                            {model.samples.map((sample) =>
-                              sample.url ? (
+                            {model.samples.map((sample) => {
+                              if (!sample.url) return null;
+                              const canDrag =
+                                model.samples.length > 1 &&
+                                !reorderingModelIds[model.id];
+                              const isDragging =
+                                draggedSample?.modelId === model.id &&
+                                draggedSample?.sampleId === sample.id;
+                              const isDragOver =
+                                dragOverSample?.modelId === model.id &&
+                                dragOverSample?.sampleId === sample.id &&
+                                draggedSample?.sampleId !== sample.id;
+
+                              return (
                                 <div
                                   key={sample.id}
                                   id={`sample-row-desktop-${sample.id}`}
-                                  className={`flex flex-wrap items-center gap-3 rounded-2xl transition-all duration-300 ${
-                                    highlightedSampleId === sample.id
-                                      ? "ring-2 ring-[var(--star-filled)] bg-[var(--surface-hover)] p-1.5 -m-1.5"
+                                  draggable={canDrag}
+                                  onDragStart={(e) =>
+                                    handleSampleDragStart(
+                                      e,
+                                      model.id,
+                                      sample.id,
+                                      model.samples.length
+                                    )
+                                  }
+                                  onDragOver={(e) =>
+                                    handleSampleDragOver(e, model.id, sample.id)
+                                  }
+                                  onDragLeave={(e) =>
+                                    handleSampleDragLeave(
+                                      e,
+                                      model.id,
+                                      sample.id
+                                    )
+                                  }
+                                  onDrop={(e) =>
+                                    handleSampleDrop(e, model.id, sample.id)
+                                  }
+                                  onDragEnd={handleSampleDragEnd}
+                                  className={`flex flex-wrap items-center gap-2.5 rounded-2xl transition-all duration-200 ${
+                                    canDrag
+                                      ? "cursor-grab active:cursor-grabbing"
                                       : ""
+                                  } ${
+                                    isDragging ? "opacity-45 scale-[0.98]" : ""
+                                  } ${
+                                    isDragOver
+                                      ? "ring-2 ring-[var(--accent)] bg-[var(--surface-hover)] p-1.5 -m-1.5"
+                                      : highlightedSampleId === sample.id
+                                        ? "ring-2 ring-[var(--star-filled)] bg-[var(--surface-hover)] p-1.5 -m-1.5"
+                                        : ""
                                   }`}
                                 >
+                                  {model.samples.length > 1 ? (
+                                    <span
+                                      className="shrink-0 text-[var(--text-subtle)] hover:text-[var(--text-main)]"
+                                      title="Kéo thả để sắp xếp mẫu giọng"
+                                      aria-hidden="true"
+                                    >
+                                      <GripVertical className="h-4 w-4" />
+                                    </span>
+                                  ) : null}
                                   <div className="min-w-0 flex-1">
                                     <AudioPlayer
                                       src={sample.url}
-                                      tags={getSampleTags(sample)}
+                                      gender={sample.gender}
+                                      region={sample.region}
                                       noteTitle={
                                         sample.note_id
                                           ? noteMap.get(sample.note_id)?.title ?? null
@@ -636,8 +843,8 @@ export function AdminWorkspace({
                                     }
                                   />
                                 </div>
-                              ) : null
-                            )}
+                              );
+                            })}
                           </div>
                         ) : (
                           <span className="text-xs text-[var(--text-faint)]">
@@ -728,35 +935,84 @@ export function AdminWorkspace({
 
                 {model.samples.length > 0 ? (
                   <div className="space-y-3">
-                    {model.samples.map((sample) =>
-                      sample.url ? (
+                    {model.samples.map((sample) => {
+                      if (!sample.url) return null;
+                      const canDrag =
+                        model.samples.length > 1 &&
+                        !reorderingModelIds[model.id];
+                      const isDragging =
+                        draggedSample?.modelId === model.id &&
+                        draggedSample?.sampleId === sample.id;
+                      const isDragOver =
+                        dragOverSample?.modelId === model.id &&
+                        dragOverSample?.sampleId === sample.id &&
+                        draggedSample?.sampleId !== sample.id;
+
+                      return (
                         <div
                           key={sample.id}
                           id={`sample-row-mobile-${sample.id}`}
-                          className={`flex flex-col gap-2 rounded-2xl transition-all duration-300 ${
-                            highlightedSampleId === sample.id
-                              ? "ring-2 ring-[var(--star-filled)] bg-[var(--surface-hover)] p-1.5 -m-1.5"
-                              : ""
+                          draggable={canDrag}
+                          onDragStart={(e) =>
+                            handleSampleDragStart(
+                              e,
+                              model.id,
+                              sample.id,
+                              model.samples.length
+                            )
+                          }
+                          onDragOver={(e) =>
+                            handleSampleDragOver(e, model.id, sample.id)
+                          }
+                          onDragLeave={(e) =>
+                            handleSampleDragLeave(e, model.id, sample.id)
+                          }
+                          onDrop={(e) =>
+                            handleSampleDrop(e, model.id, sample.id)
+                          }
+                          onDragEnd={handleSampleDragEnd}
+                          className={`flex flex-col gap-2 rounded-2xl transition-all duration-200 ${
+                            canDrag ? "cursor-grab active:cursor-grabbing" : ""
+                          } ${isDragging ? "opacity-45 scale-[0.98]" : ""} ${
+                            isDragOver
+                              ? "ring-2 ring-[var(--accent)] bg-[var(--surface-hover)] p-1.5 -m-1.5"
+                              : highlightedSampleId === sample.id
+                                ? "ring-2 ring-[var(--star-filled)] bg-[var(--surface-hover)] p-1.5 -m-1.5"
+                                : ""
                           }`}
                         >
-                          <AudioPlayer
-                            src={sample.url}
-                            tags={getSampleTags(sample)}
-                            noteTitle={
-                              sample.note_id
-                                ? noteMap.get(sample.note_id)?.title ?? null
-                                : null
-                            }
-                            generationTime={sample.generation_time ?? null}
-                            generationUnit={sample.generation_unit ?? null}
-                            gpu={sample.gpu ?? null}
-                            fileName={sample.name}
-                            fileSize={sample.size}
-                            audioId={`mobile-${sample.id}`}
-                            activeAudioId={activeAudioId}
-                            onActivate={setActiveAudioId}
-                          />
-                          <div className="self-start">
+                          <div className="flex items-start gap-2">
+                            {model.samples.length > 1 ? (
+                              <span
+                                className="mt-3 shrink-0 text-[var(--text-subtle)]"
+                                title="Kéo thả để sắp xếp mẫu giọng"
+                                aria-hidden="true"
+                              >
+                                <GripVertical className="h-4 w-4" />
+                              </span>
+                            ) : null}
+                            <div className="min-w-0 flex-1">
+                              <AudioPlayer
+                                src={sample.url}
+                                gender={sample.gender}
+                                region={sample.region}
+                                noteTitle={
+                                  sample.note_id
+                                    ? noteMap.get(sample.note_id)?.title ?? null
+                                    : null
+                                }
+                                generationTime={sample.generation_time ?? null}
+                                generationUnit={sample.generation_unit ?? null}
+                                gpu={sample.gpu ?? null}
+                                fileName={sample.name}
+                                fileSize={sample.size}
+                                audioId={`mobile-${sample.id}`}
+                                activeAudioId={activeAudioId}
+                                onActivate={setActiveAudioId}
+                              />
+                            </div>
+                          </div>
+                          <div className={model.samples.length > 1 ? "self-start pl-6" : "self-start"}>
                             <StarRating
                               value={sample.rating ?? null}
                               saving={Boolean(
@@ -769,8 +1025,8 @@ export function AdminWorkspace({
                             />
                           </div>
                         </div>
-                      ) : null
-                    )}
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--text-faint)]">Chưa có mẫu giọng</p>
