@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import { BarChart3, Star } from "lucide-react";
 import type { VoiceModel } from "@/lib/types";
-import { getSampleTags } from "@/lib/format";
+import { RATING_LEVELS, formatStarValue, getSampleTags } from "@/lib/format";
 
 interface AudioRatingChartBannerProps {
   models: VoiceModel[];
+  isFiltered?: boolean;
+  activeFilterLabel?: string | null;
   onSelectAudio?: (modelId: string, sampleId: string) => void;
 }
 
@@ -20,15 +22,13 @@ interface ChartAudioEntry {
   subLabel: string | null;
 }
 
-const STAR_LEVELS = [5, 4, 3, 2, 1] as const;
+const AXIS_TICKS = [5, 4, 3, 2, 1, 0] as const;
+const GRID_LEVELS = [5, 4, 3, 2, 1] as const;
 
-const BAR_GRADIENT_BY_RATING: Record<number, string> = {
-  5: "var(--bar-5)",
-  4: "var(--bar-4)",
-  3: "var(--bar-3)",
-  2: "var(--bar-2)",
-  1: "var(--bar-1)",
-};
+function getBarGradient(rating: number): string {
+  const bucket = Math.min(5, Math.max(1, Math.ceil(rating)));
+  return `var(--bar-${bucket})`;
+}
 
 function stripExtension(fileName: string): string {
   const idx = fileName.lastIndexOf(".");
@@ -37,6 +37,8 @@ function stripExtension(fileName: string): string {
 
 export function AudioRatingChartBanner({
   models,
+  isFiltered = false,
+  activeFilterLabel = null,
   onSelectAudio,
 }: AudioRatingChartBannerProps) {
   const [hoveredEntry, setHoveredEntry] = useState<ChartAudioEntry | null>(
@@ -45,7 +47,7 @@ export function AudioRatingChartBanner({
 
   const { ratedEntries, totalAudios, tierCounts } = useMemo(() => {
     const rated: ChartAudioEntry[] = [];
-    const counts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    const counts = new Map<number, number>();
     let total = 0;
 
     for (const model of models) {
@@ -54,8 +56,15 @@ export function AudioRatingChartBanner({
         if (!sample.url) continue;
         total += 1;
         const r = sample.rating;
-        if (typeof r === "number" && Number.isInteger(r) && r >= 1 && r <= 5) {
-          counts[r] = (counts[r] ?? 0) + 1;
+        if (
+          typeof r === "number" &&
+          Number.isFinite(r) &&
+          r >= 0.5 &&
+          r <= 5 &&
+          Math.abs(r * 2 - Math.round(r * 2)) < 1e-9
+        ) {
+          const normalized = Math.round(r * 2) / 2;
+          counts.set(normalized, (counts.get(normalized) ?? 0) + 1);
           const tags = getSampleTags(sample);
           const subLabel =
             tags.length > 0
@@ -70,7 +79,7 @@ export function AudioRatingChartBanner({
             sampleId: sample.id,
             sampleName: sample.name,
             tags,
-            rating: r,
+            rating: normalized,
             subLabel,
           });
         }
@@ -104,11 +113,18 @@ export function AudioRatingChartBanner({
             <BarChart3 className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-sm font-bold tracking-tight text-[var(--text-main)] sm:text-base">
-              Xếp hạng rating từng audio
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-bold tracking-tight text-[var(--text-main)] sm:text-base">
+                Xếp hạng rating từng audio
+              </h2>
+              {isFiltered && activeFilterLabel ? (
+                <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-soft-text)]">
+                  Đang lọc: {activeFilterLabel}
+                </span>
+              ) : null}
+            </div>
             <p className="text-xs text-[var(--text-muted)]">
-              Độc lập từng mẫu giọng • sắp xếp từ cao xuống thấp (trái qua phải)
+              Độc lập từng mẫu giọng (bước 0.5 sao) • sắp xếp từ cao xuống thấp (trái qua phải)
             </p>
           </div>
         </div>
@@ -124,18 +140,21 @@ export function AudioRatingChartBanner({
           </span>
 
           {ratedEntries.length > 0 ? (
-            <div className="hidden items-center gap-1.5 lg:flex">
-              {STAR_LEVELS.map((lvl) =>
-                tierCounts[lvl] > 0 ? (
+            <div className="hidden flex-wrap items-center gap-1.5 lg:flex">
+              {RATING_LEVELS.map((lvl) => {
+                const count = tierCounts.get(lvl) ?? 0;
+                return count > 0 ? (
                   <span
                     key={lvl}
                     className="neu-button inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]"
                   >
-                    <span style={{ color: "var(--star-filled)" }}>{lvl}★</span>
-                    <span>{tierCounts[lvl]}</span>
+                    <span style={{ color: "var(--star-filled)" }}>
+                      {formatStarValue(lvl)}★
+                    </span>
+                    <span>{count}</span>
                   </span>
-                ) : null
-              )}
+                ) : null;
+              })}
             </div>
           ) : null}
         </div>
@@ -145,7 +164,7 @@ export function AudioRatingChartBanner({
       {ratedEntries.length === 0 ? (
         <div className="neu-inset flex flex-col items-center justify-center rounded-2xl px-4 py-8 text-center">
           <div className="mb-2 flex items-center gap-1">
-            {STAR_LEVELS.map((lvl) => (
+            {GRID_LEVELS.map((lvl) => (
               <Star
                 key={lvl}
                 className="h-4 w-4"
@@ -154,10 +173,14 @@ export function AudioRatingChartBanner({
             ))}
           </div>
           <p className="text-xs font-medium text-[var(--text-secondary)]">
-            Chưa có audio nào được chấm sao.
+            {isFiltered
+              ? "Không có audio đã chấm sao nào khớp bộ lọc hiện tại."
+              : "Chưa có audio nào được chấm sao."}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--text-subtle)]">
-            Chọn mức 1–5 sao bên phải mỗi mẫu giọng để biểu đồ cột hiển thị tại đây.
+            {isFiltered
+              ? "Thử chọn mức sao, text mẫu hoặc từ khóa khác."
+              : "Chọn mức 0.5–5 sao bên phải mỗi mẫu giọng để biểu đồ cột hiển thị tại đây."}
           </p>
         </div>
       ) : (
@@ -169,7 +192,7 @@ export function AudioRatingChartBanner({
                 className="relative h-[150px] mt-[22px] w-6 shrink-0 text-right text-[10px] font-semibold tabular-nums text-[var(--text-subtle)] select-none"
                 aria-hidden="true"
               >
-                {[5, 4, 3, 2, 1, 0].map((lvl) => (
+                {AXIS_TICKS.map((lvl) => (
                   <span
                     key={lvl}
                     className="absolute right-0 -translate-y-1/2 leading-none"
@@ -191,7 +214,7 @@ export function AudioRatingChartBanner({
                     className="pointer-events-none absolute inset-x-0 top-[22px] flex h-[150px] flex-col justify-between"
                     aria-hidden="true"
                   >
-                    {STAR_LEVELS.map((lvl) => (
+                    {GRID_LEVELS.map((lvl) => (
                       <div
                         key={lvl}
                         className="w-full border-t border-dashed border-[var(--border-subtle)] opacity-55"
@@ -204,12 +227,13 @@ export function AudioRatingChartBanner({
                   <div className="relative flex items-end gap-2.5 sm:gap-3 px-1">
                     {ratedEntries.map((entry) => {
                       const heightPct = (entry.rating / 5) * 100;
+                      const formattedRating = formatStarValue(entry.rating);
                       const isActive =
                         hoveredEntry?.modelId === entry.modelId &&
                         hoveredEntry?.sampleId === entry.sampleId;
                       const tooltipText = `${entry.modelName} — ${entry.sampleName}${
                         entry.tags.length > 0 ? ` (${entry.tags.join(", ")})` : ""
-                      }: ${entry.rating}/5 sao`;
+                      }: ${formattedRating}/5 sao`;
 
                       return (
                         <button
@@ -233,9 +257,7 @@ export function AudioRatingChartBanner({
                               }`}
                               style={{
                                 height: `${heightPct}%`,
-                                background:
-                                  BAR_GRADIENT_BY_RATING[entry.rating] ??
-                                  "var(--accent)",
+                                background: getBarGradient(entry.rating),
                               }}
                             >
                               <span
@@ -244,7 +266,7 @@ export function AudioRatingChartBanner({
                                 }`}
                                 style={{ color: "var(--star-filled)" }}
                               >
-                                {entry.rating}★
+                                {formattedRating}★
                               </span>
                             </div>
                           </div>
@@ -281,7 +303,7 @@ export function AudioRatingChartBanner({
                   {hoveredEntry.modelName}
                 </span>
                 <span className="text-[var(--text-faint)]">•</span>
-                <span className="truncate max-w-[260px] text-[var(--text-secondary)]">
+                <span className="truncate max-w-[320px] text-[var(--text-secondary)]">
                   {hoveredEntry.sampleName}
                 </span>
                 {hoveredEntry.tags.length > 0 ? (
@@ -290,11 +312,11 @@ export function AudioRatingChartBanner({
                   </span>
                 ) : null}
                 <span
-                  className="font-bold tabular-nums"
+                  className="inline-flex items-center gap-1 font-bold tabular-nums"
                   style={{ color: "var(--star-filled)" }}
                 >
-                  {"★".repeat(hoveredEntry.rating)}
-                  {"☆".repeat(5 - hoveredEntry.rating)} {hoveredEntry.rating}/5
+                  <Star className="h-3.5 w-3.5" fill="currentColor" />
+                  {formatStarValue(hoveredEntry.rating)}/5
                 </span>
               </div>
             ) : (

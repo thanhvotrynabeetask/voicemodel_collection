@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type {
   SampleGender,
+  SampleNote,
   SampleRegion,
   VoiceModel,
   VoiceSampleItem,
@@ -22,6 +23,7 @@ import { StarRating } from "@/components/StarRating";
 interface ModelFormModalProps {
   mode: "create" | "edit";
   initialModel?: VoiceModel | null;
+  availableNotes: SampleNote[];
   onClose: () => void;
   onSaved: (model: VoiceModel) => void;
   onUnauthorized: () => void;
@@ -37,6 +39,7 @@ interface EditableSample {
   gender: SampleGender | null;
   region: SampleRegion | null;
   rating: number | null;
+  note_id: string | null;
   progress: number | null;
 }
 
@@ -114,6 +117,7 @@ function uploadWithProgress(
 export function ModelFormModal({
   mode,
   initialModel,
+  availableNotes,
   onClose,
   onSaved,
   onUnauthorized,
@@ -131,6 +135,7 @@ export function ModelFormModal({
       gender: s.gender,
       region: s.region,
       rating: s.rating ?? null,
+      note_id: s.note_id ?? null,
       progress: null,
     }))
   );
@@ -169,6 +174,7 @@ export function ModelFormModal({
         gender: null,
         region: null,
         rating: null,
+        note_id: null,
         progress: null,
       });
     }
@@ -180,7 +186,9 @@ export function ModelFormModal({
 
   const updateSampleTag = (
     id: string,
-    patch: Partial<Pick<EditableSample, "gender" | "region" | "rating">>
+    patch: Partial<
+      Pick<EditableSample, "gender" | "region" | "rating" | "note_id">
+    >
   ) => {
     setSamples((prev) =>
       prev.map((s) => (s.id === id ? { ...s, ...patch } : s))
@@ -255,6 +263,7 @@ export function ModelFormModal({
       gender: sample.gender,
       region: sample.region,
       rating: sample.rating,
+      note_id: sample.note_id,
     };
   };
 
@@ -301,6 +310,7 @@ export function ModelFormModal({
             gender: sample.gender,
             region: sample.region,
             rating: sample.rating,
+            note_id: sample.note_id,
           });
         }
       }
@@ -582,6 +592,38 @@ export function ModelFormModal({
                           }
                         />
                       </div>
+                    </div>
+
+                    {/* Linked sample text note selector */}
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <label
+                        htmlFor={`sample-note-${sample.id}`}
+                        className="font-medium text-[var(--text-subtle)] shrink-0"
+                      >
+                        Text mẫu:
+                      </label>
+                      <select
+                        id={`sample-note-${sample.id}`}
+                        value={sample.note_id ?? ""}
+                        disabled={submitting || availableNotes.length === 0}
+                        onChange={(e) =>
+                          updateSampleTag(sample.id, {
+                            note_id: e.target.value ? e.target.value : null,
+                          })
+                        }
+                        className="neu-input min-w-0 flex-1 max-w-xs rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-main)] cursor-pointer disabled:opacity-50"
+                      >
+                        <option value="">
+                          {availableNotes.length === 0
+                            ? "Chưa có text mẫu trong bảng note"
+                            : "— Không gắn text mẫu —"}
+                        </option>
+                        {availableNotes.map((n) => (
+                          <option key={n.id} value={n.id}>
+                            {n.title}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     {sample.progress !== null ? (

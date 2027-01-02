@@ -38,7 +38,19 @@ const optionalTextSchema = (maxLen: number) =>
 
 export const sampleGenderSchema = z.enum(["nam", "nu"]).nullable();
 export const sampleRegionSchema = z.enum(["bac", "trung", "nam"]).nullable();
-export const sampleRatingSchema = z.number().int().min(1).max(5).nullable();
+export const sampleRatingSchema = z
+  .number()
+  .min(0.5, "Mức sao tối thiểu là 0.5.")
+  .max(5, "Mức sao tối đa là 5.")
+  .refine((v) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9, {
+    message: "Mức sao phải là bội số của 0.5 (từ 0.5 đến 5).",
+  })
+  .nullable();
+export const sampleNoteIdSchema = z
+  .string()
+  .trim()
+  .uuid("ID text mẫu không hợp lệ.")
+  .nullable();
 
 export const voiceSampleItemSchema = z.object({
   id: z.string().trim().min(1).max(100),
@@ -57,6 +69,7 @@ export const voiceSampleItemSchema = z.object({
   gender: sampleGenderSchema.optional().default(null),
   region: sampleRegionSchema.optional().default(null),
   rating: sampleRatingSchema.optional().default(null),
+  note_id: sampleNoteIdSchema.optional().default(null),
 });
 
 export const createVoiceModelSchema = z.object({

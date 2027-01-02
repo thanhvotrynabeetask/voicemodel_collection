@@ -20,11 +20,13 @@ import { NoteDetailModal } from "@/components/NoteDetailModal";
 interface AdminSampleNotesCardProps {
   initialNotes: SampleNote[];
   onUnauthorized: () => void;
+  onNotesChange?: (notes: SampleNote[]) => void;
 }
 
 export function AdminSampleNotesCard({
   initialNotes,
   onUnauthorized,
+  onNotesChange,
 }: AdminSampleNotesCardProps) {
   const [notes, setNotes] = useState<SampleNote[]>(initialNotes);
   const [expanded, setExpanded] = useState(true);
@@ -124,9 +126,11 @@ export function AdminSampleNotesCard({
       const saved = data.note;
       setNotes((prev) => {
         const exists = prev.some((n) => n.id === saved.id);
-        return exists
+        const next = exists
           ? [saved, ...prev.filter((n) => n.id !== saved.id)]
           : [saved, ...prev];
+        onNotesChange?.(next);
+        return next;
       });
       setEditorMode(null);
       setEditingId(null);
@@ -153,7 +157,11 @@ export function AdminSampleNotesCard({
         setError(data.error || "Không thể xóa ghi chú mẫu.");
         return;
       }
-      setNotes((prev) => prev.filter((n) => n.id !== id));
+      setNotes((prev) => {
+        const next = prev.filter((n) => n.id !== id);
+        onNotesChange?.(next);
+        return next;
+      });
       if (editingId === id) {
         closeEditor();
       }

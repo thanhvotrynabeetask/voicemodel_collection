@@ -30,8 +30,22 @@ function parseSize(value: string | number | null | undefined): number | null {
 }
 
 function normalizeRating(value: unknown): number | null {
-  if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5) {
-    return value;
+  if (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0.5 &&
+    value <= 5 &&
+    Math.abs(value * 2 - Math.round(value * 2)) < 1e-9
+  ) {
+    return Math.round(value * 2) / 2;
+  }
+  return null;
+}
+
+function normalizeNoteId(value: unknown): string | null {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : null;
   }
   return null;
 }
@@ -54,6 +68,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
             ? item.region
             : null,
         rating: normalizeRating(item.rating),
+        note_id: normalizeNoteId(item.note_id),
         url: buildSampleUrl(item.key),
       }));
   }
@@ -70,6 +85,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
       gender: "nam",
       region: null,
       rating: null,
+      note_id: null,
       url: buildSampleUrl(row.sample_key),
     });
   }
@@ -83,6 +99,7 @@ function normalizeSamples(row: VoiceModelRow): VoiceSample[] {
       gender: "nu",
       region: null,
       rating: null,
+      note_id: null,
       url: buildSampleUrl(row.sample_female_key),
     });
   }

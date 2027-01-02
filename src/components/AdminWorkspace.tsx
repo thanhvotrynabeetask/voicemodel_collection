@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import type { EvalFormSummary, SampleNote, VoiceModel } from "@/lib/types";
-import { getDisplayHost, getSampleTags } from "@/lib/format";
+import { getDisplayHost, getSampleTags, RATING_LEVELS, formatStarValue } from "@/lib/format";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { AudioRatingChartBanner } from "@/components/AudioRatingChartBanner";
 import { ModelFormModal } from "@/components/ModelFormModal";
@@ -42,8 +42,16 @@ export function AdminWorkspace({
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"models" | "evals">("models");
   const [models, setModels] = useState<VoiceModel[]>(initialModels);
+  const [notes, setNotes] = useState<SampleNote[]>(initialNotes);
   const [searchQuery, setSearchQuery] = useState("");
+  const [ratingFilter, setRatingFilter] = useState<string>("all");
+  const [textFilter, setTextFilter] = useState<string>("all");
   const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
+
+  const noteMap = useMemo(
+    () => new Map(notes.map((n) => [n.id, n])),
+    [notes]
+  );
 
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState<
     string | null
@@ -91,20 +99,83 @@ export function AdminWorkspace({
     }
   };
 
+  const hasSampleFilter = ratingFilter !== "all" || textFilter !== "all";
+  const isFiltered = searchQuery.trim().length > 0 || hasSampleFilter;
+
+  const activeFilterLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (ratingFilter === "unrated") {
+      parts.push("Chưa chấm");
+    } else if (ratingFilter !== "all") {
+      parts.push(`${formatStarValue(Number(ratingFilter))}★`);
+    }
+    if (textFilter === "unlinked") {
+      parts.push("Chưa gắn text");
+    } else if (textFilter !== "all") {
+      parts.push(noteMap.get(textFilter)?.title ?? "Text mẫu");
+    }
+    const q = searchQuery.trim();
+    if (q) parts.push(`"${q}"`);
+    return parts.length > 0 ? parts.join(" • ") : null;
+  }, [ratingFilter, textFilter, searchQuery, noteMap]);
+
   const filteredModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return models;
-    return models.filter((item) => {
-      return (
-        item.name.toLowerCase().includes(q) ||
-        (item.link ?? "").toLowerCase().includes(q) ||
-        item.samples.some((s) => {
+    const result: VoiceModel[] = [];
+
+    for (const model of models) {
+      const modelMetaMatches =
+        !q ||
+        model.name.toLowerCase().includes(q) ||
+        (model.link ?? "").toLowerCase().includes(q);
+
+      const matchingSamples = model.samples.filter((s) => {
+        // Rating filter
+        if (ratingFilter === "unrated") {
+          if (s.rating !== null) return false;
+        } else if (ratingFilter !== "all") {
+          const target = Number(ratingFilter);
+          if (s.rating === null || Math.abs(s.rating - target) > 1e-9) {
+            return false;
+          }
+        }
+
+        // Text note filter
+        if (textFilter === "unlinked") {
+          if (s.note_id && noteMap.has(s.note_id)) return false;
+        } else if (textFilter !== "all") {
+          if (s.note_id !== textFilter) return false;
+        }
+
+        // Search query filter
+        if (q && !modelMetaMatches) {
           const tags = getSampleTags(s).join(" ").toLowerCase();
-          return s.name.toLowerCase().includes(q) || tags.includes(q);
-        })
-      );
-    });
-  }, [models, searchQuery]);
+          const noteTitle = s.note_id
+            ? (noteMap.get(s.note_id)?.title ?? "").toLowerCase()
+            : "";
+          return (
+            s.name.toLowerCase().includes(q) ||
+            tags.includes(q) ||
+            noteTitle.includes(q)
+          );
+        }
+
+        return true;
+      });
+
+      if (hasSampleFilter) {
+        if (matchingSamples.length > 0) {
+          result.push({ ...model, samples: matchingSamples });
+        }
+      } else if (modelMetaMatches || matchingSamples.length > 0) {
+        result.push(
+          q && !modelMetaMatches ? { ...model, samples: matchingSamples } : model
+        );
+      }
+    }
+
+    return result;
+  }, [models, searchQuery, ratingFilter, textFilter, hasSampleFilter, noteMap]);
 
   const handleRateSample = async (
     modelId: string,
@@ -350,42 +421,77 @@ export function AdminWorkspace({
       <AdminSampleNotesCard
         initialNotes={initialNotes}
         onUnauthorized={handleUnauthorized}
+        onNotesChange={setNotes}
       />
 
       {/* Audio rating column chart banner */}
       <AudioRatingChartBanner
-        models={models}
+        models={filteredModels}
+        isFiltered={isFiltered}
+        activeFilterLabel={activeFilterLabel}
         onSelectAudio={handleSelectChartAudio}
       />
 
-      {/* Toolbar */}
-      <section className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full max-w-md">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-subtle)]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo tên model, mẫu giọng hoặc link nguồn..."
-            aria-label="Tìm kiếm Voice Model"
-            className="neu-input w-full rounded-2xl py-3 pl-11 pr-10 text-sm"
-          />
-          {searchQuery ? (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Xóa từ khóa tìm kiếm"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-subtle)] hover:text-[var(--text-main)] cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          ) : null}
+      {/* Toolbar: Search bar + 2 filters (Rating & Text) + Add button */}
+      <section className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+          <div className="relative min-w-[220px] flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-subtle)]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm theo tên model, mẫu giọng hoặc link nguồn..."
+              aria-label="Tìm kiếm Voice Model"
+              className="neu-input w-full rounded-2xl py-3 pl-11 pr-10 text-sm"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Xóa từ khóa tìm kiếm"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-subtle)] hover:text-[var(--text-main)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : null}
+          </div>
+
+          <select
+            value={ratingFilter}
+            onChange={(e) => setRatingFilter(e.target.value)}
+            aria-label="Lọc theo mức rating"
+            className="neu-input rounded-2xl px-4 py-3 text-sm font-medium text-[var(--text-main)] cursor-pointer"
+          >
+            <option value="all">Tất cả mức sao</option>
+            {RATING_LEVELS.map((lvl) => (
+              <option key={lvl} value={String(lvl)}>
+                {formatStarValue(lvl)} sao
+              </option>
+            ))}
+            <option value="unrated">Chưa chấm sao</option>
+          </select>
+
+          <select
+            value={textFilter}
+            onChange={(e) => setTextFilter(e.target.value)}
+            aria-label="Lọc theo text mẫu"
+            className="neu-input max-w-[240px] rounded-2xl px-4 py-3 text-sm font-medium text-[var(--text-main)] cursor-pointer"
+          >
+            <option value="all">Tất cả text mẫu</option>
+            {notes.map((n) => (
+              <option key={n.id} value={n.id}>
+                {n.title}
+              </option>
+            ))}
+            <option value="unlinked">Chưa gắn text</option>
+          </select>
         </div>
 
         <button
           type="button"
           onClick={() => setFormState({ mode: "create", model: null })}
-          className="neu-button-accent inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold cursor-pointer"
+          className="neu-button-accent inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Thêm model
@@ -419,13 +525,13 @@ export function AdminWorkspace({
             <AudioLines className="h-6 w-6" />
           </div>
           <h2 className="text-base font-semibold text-[var(--text-strong)]">
-            {searchQuery
+            {isFiltered
               ? "Không tìm thấy model phù hợp"
               : "Chưa có Voice Model nào"}
           </h2>
           <p className="mt-1.5 text-sm text-[var(--text-muted)]">
-            {searchQuery
-              ? "Thử thay đổi từ khóa tìm kiếm khác."
+            {isFiltered
+              ? "Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc."
               : 'Nhấn "Thêm model" để bắt đầu lưu trữ.'}
           </p>
         </div>
@@ -500,6 +606,11 @@ export function AdminWorkspace({
                                     <AudioPlayer
                                       src={sample.url}
                                       tags={getSampleTags(sample)}
+                                      noteTitle={
+                                        sample.note_id
+                                          ? noteMap.get(sample.note_id)?.title ?? null
+                                          : null
+                                      }
                                       fileName={sample.name}
                                       fileSize={sample.size}
                                       audioId={`desktop-${sample.id}`}
@@ -624,6 +735,11 @@ export function AdminWorkspace({
                           <AudioPlayer
                             src={sample.url}
                             tags={getSampleTags(sample)}
+                            noteTitle={
+                              sample.note_id
+                                ? noteMap.get(sample.note_id)?.title ?? null
+                                : null
+                            }
                             fileName={sample.name}
                             fileSize={sample.size}
                             audioId={`mobile-${sample.id}`}
@@ -662,6 +778,7 @@ export function AdminWorkspace({
         <ModelFormModal
           mode={formState.mode}
           initialModel={formState.model}
+          availableNotes={notes}
           onClose={() => setFormState(null)}
           onSaved={handleSaved}
           onUnauthorized={handleUnauthorized}

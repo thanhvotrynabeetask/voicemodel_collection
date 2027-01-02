@@ -1,15 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, Volume2, AlertCircle, Loader2, RotateCcw } from "lucide-react";
-import { formatDuration, formatFileSize } from "@/lib/format";
+import {
+  Pause,
+  Play,
+  AlertCircle,
+  Loader2,
+  RotateCcw,
+  StickyNote,
+} from "lucide-react";
+import { formatDuration } from "@/lib/format";
 
 interface AudioPlayerProps {
   src: string;
   label?: string;
   tags?: string[];
+  noteTitle?: string | null;
   fileName?: string | null;
-  fileSize?: number | null;
+  fileSize?: number | null; // Kept optional for backwards compatibility; no longer rendered
   activeAudioId: string | null;
   audioId: string;
   onActivate: (audioId: string | null) => void;
@@ -35,8 +43,8 @@ export function AudioPlayer({
   src,
   label,
   tags,
+  noteTitle,
   fileName,
-  fileSize,
   activeAudioId,
   audioId,
   onActivate,
@@ -89,7 +97,6 @@ export function AudioPlayer({
       return;
     }
 
-    // Allow retrying cleanly if a previous load failed
     if (errorMessage) {
       setErrorMessage(null);
       audio.load();
@@ -102,7 +109,6 @@ export function AudioPlayer({
     } catch (err) {
       setIsLoading(false);
       if (err instanceof DOMException && err.name === "AbortError") {
-        // Play was interrupted by pause() or reload — not a fatal error
         return;
       }
       const message =
@@ -126,8 +132,10 @@ export function AudioPlayer({
   const progress =
     duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
+  const displayTags = tags && tags.length > 0 ? tags : label ? [label] : [];
+
   return (
-    <div className="neu-inset rounded-2xl px-3 py-2.5 min-w-[210px] max-w-[300px]">
+    <div className="neu-inset w-full min-w-[210px] rounded-2xl px-3.5 py-2.5">
       <audio
         ref={audioRef}
         src={src}
@@ -179,7 +187,7 @@ export function AudioPlayer({
         }}
       />
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-start gap-2.5">
         <button
           type="button"
           onClick={togglePlay}
@@ -191,7 +199,7 @@ export function AudioPlayer({
                 ? "Tạm dừng âm thanh"
                 : "Nghe thử âm thanh"
           }
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full cursor-pointer ${
+          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full cursor-pointer ${
             isPlaying
               ? "neu-button-accent"
               : errorMessage
@@ -210,45 +218,16 @@ export function AudioPlayer({
           )}
         </button>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)] mb-1">
-            <div className="flex min-w-0 items-center gap-1">
-              {tags && tags.length > 0 ? (
-                tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="shrink-0 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]"
-                  >
-                    {tag}
-                  </span>
-                ))
-              ) : label ? (
-                <span className="shrink-0 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]">
-                  {label}
-                </span>
-              ) : null}
-              <span
-                className="truncate font-medium text-[var(--text-strong)]"
-                title={fileName || undefined}
-              >
-                {fileName || "Mẫu giọng"}
-              </span>
-            </div>
-            <span className="shrink-0 tabular-nums">
-              {errorMessage ? (
-                <span
-                  className="inline-flex items-center gap-1 text-[var(--danger)]"
-                  title={errorMessage}
-                >
-                  <AlertCircle className="h-3 w-3" />
-                  Lỗi
-                </span>
-              ) : (
-                `${formatDuration(currentTime)} / ${duration > 0 ? formatDuration(duration) : "--:--"}`
-              )}
-            </span>
-          </div>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          {/* Top row: full width dedicated to audio title */}
+          <p
+            className="text-xs font-semibold leading-snug text-[var(--text-strong)] break-words"
+            title={fileName || undefined}
+          >
+            {fileName || "Mẫu giọng"}
+          </p>
 
+          {/* Middle row: progress seek bar */}
           <div className="relative h-2 flex items-center">
             <div className="w-full h-1.5 rounded-full bg-[var(--track-bg)] overflow-hidden">
               <div
@@ -268,26 +247,45 @@ export function AudioPlayer({
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-default"
             />
           </div>
+
+          {/* Bottom row: gender/region tags & note badge (left) + duration (right) */}
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-0.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1">
+              {displayTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="shrink-0 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]"
+                >
+                  {tag}
+                </span>
+              ))}
+              {noteTitle ? (
+                <span
+                  className="inline-flex max-w-[180px] items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--text-secondary)]"
+                  title={`Text mẫu: ${noteTitle}`}
+                >
+                  <StickyNote className="h-2.5 w-2.5 shrink-0 text-[var(--accent)]" />
+                  <span className="truncate">{noteTitle}</span>
+                </span>
+              ) : null}
+            </div>
+
+            <span className="ml-auto shrink-0 text-[10px] font-medium tabular-nums text-[var(--text-muted)]">
+              {errorMessage ? (
+                <span
+                  className="inline-flex items-center gap-1 text-[var(--danger)]"
+                  title={errorMessage}
+                >
+                  <AlertCircle className="h-3 w-3" />
+                  Lỗi • Bấm thử lại
+                </span>
+              ) : (
+                `${formatDuration(currentTime)} / ${duration > 0 ? formatDuration(duration) : "--:--"}`
+              )}
+            </span>
+          </div>
         </div>
       </div>
-
-      {fileSize || errorMessage ? (
-        <div className="mt-1 flex items-center justify-between gap-2 pl-10 text-[10px]">
-          {fileSize ? (
-            <span className="inline-flex items-center gap-1 text-[var(--text-subtle)]">
-              <Volume2 className="h-3 w-3" />
-              {formatFileSize(fileSize)}
-            </span>
-          ) : (
-            <span />
-          )}
-          {errorMessage ? (
-            <span className="truncate text-[var(--danger)]" title={errorMessage}>
-              Bấm để thử lại
-            </span>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }

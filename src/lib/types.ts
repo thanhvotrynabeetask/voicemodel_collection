@@ -10,6 +10,7 @@ export interface VoiceSampleItem {
   gender: SampleGender | null;
   region: SampleRegion | null;
   rating: number | null;
+  note_id: string | null;
 }
 
 export interface VoiceSample extends VoiceSampleItem {

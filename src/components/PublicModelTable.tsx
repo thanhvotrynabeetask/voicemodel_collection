@@ -9,7 +9,7 @@ import {
   Music,
 } from "lucide-react";
 import type { SampleNote, VoiceModel } from "@/lib/types";
-import { getDisplayHost, getSampleTags } from "@/lib/format";
+import { getDisplayHost, getSampleTags, RATING_LEVELS, formatStarValue } from "@/lib/format";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { AudioRatingChartBanner } from "@/components/AudioRatingChartBanner";
 import { PublicSampleNotesCard } from "@/components/PublicSampleNotesCard";
@@ -26,11 +26,18 @@ export function PublicModelTable({
   initialNotes,
 }: PublicModelTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [ratingFilter, setRatingFilter] = useState<string>("all");
+  const [textFilter, setTextFilter] = useState<string>("all");
   const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
   const [highlightedSampleId, setHighlightedSampleId] = useState<string | null>(
     null
   );
   const highlightTimerRef = useRef<number | null>(null);
+
+  const noteMap = useMemo(
+    () => new Map(initialNotes.map((n) => [n.id, n])),
+    [initialNotes]
+  );
 
   useEffect(() => {
     return () => {
@@ -59,20 +66,83 @@ export function PublicModelTable({
     }
   };
 
+  const hasSampleFilter = ratingFilter !== "all" || textFilter !== "all";
+  const isFiltered = searchQuery.trim().length > 0 || hasSampleFilter;
+
+  const activeFilterLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (ratingFilter === "unrated") {
+      parts.push("Chưa chấm");
+    } else if (ratingFilter !== "all") {
+      parts.push(`${formatStarValue(Number(ratingFilter))}★`);
+    }
+    if (textFilter === "unlinked") {
+      parts.push("Chưa gắn text");
+    } else if (textFilter !== "all") {
+      parts.push(noteMap.get(textFilter)?.title ?? "Text mẫu");
+    }
+    const q = searchQuery.trim();
+    if (q) parts.push(`"${q}"`);
+    return parts.length > 0 ? parts.join(" • ") : null;
+  }, [ratingFilter, textFilter, searchQuery, noteMap]);
+
   const filteredModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return initialModels;
-    return initialModels.filter((item) => {
-      return (
-        item.name.toLowerCase().includes(q) ||
-        (item.link ?? "").toLowerCase().includes(q) ||
-        item.samples.some((s) => {
+    const result: VoiceModel[] = [];
+
+    for (const model of initialModels) {
+      const modelMetaMatches =
+        !q ||
+        model.name.toLowerCase().includes(q) ||
+        (model.link ?? "").toLowerCase().includes(q);
+
+      const matchingSamples = model.samples.filter((s) => {
+        // Rating filter
+        if (ratingFilter === "unrated") {
+          if (s.rating !== null) return false;
+        } else if (ratingFilter !== "all") {
+          const target = Number(ratingFilter);
+          if (s.rating === null || Math.abs(s.rating - target) > 1e-9) {
+            return false;
+          }
+        }
+
+        // Text note filter
+        if (textFilter === "unlinked") {
+          if (s.note_id && noteMap.has(s.note_id)) return false;
+        } else if (textFilter !== "all") {
+          if (s.note_id !== textFilter) return false;
+        }
+
+        // Search query filter
+        if (q && !modelMetaMatches) {
           const tags = getSampleTags(s).join(" ").toLowerCase();
-          return s.name.toLowerCase().includes(q) || tags.includes(q);
-        })
-      );
-    });
-  }, [initialModels, searchQuery]);
+          const noteTitle = s.note_id
+            ? (noteMap.get(s.note_id)?.title ?? "").toLowerCase()
+            : "";
+          return (
+            s.name.toLowerCase().includes(q) ||
+            tags.includes(q) ||
+            noteTitle.includes(q)
+          );
+        }
+
+        return true;
+      });
+
+      if (hasSampleFilter) {
+        if (matchingSamples.length > 0) {
+          result.push({ ...model, samples: matchingSamples });
+        }
+      } else if (modelMetaMatches || matchingSamples.length > 0) {
+        result.push(
+          q && !modelMetaMatches ? { ...model, samples: matchingSamples } : model
+        );
+      }
+    }
+
+    return result;
+  }, [initialModels, searchQuery, ratingFilter, textFilter, hasSampleFilter, noteMap]);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
@@ -106,13 +176,15 @@ export function PublicModelTable({
 
       {/* Audio rating column chart banner */}
       <AudioRatingChartBanner
-        models={initialModels}
+        models={filteredModels}
+        isFiltered={isFiltered}
+        activeFilterLabel={activeFilterLabel}
         onSelectAudio={handleSelectChartAudio}
       />
 
-      {/* Search bar */}
-      <section className="mb-6">
-        <div className="relative max-w-md">
+      {/* Search bar + 2 filters (Rating & Text) */}
+      <section className="mb-6 flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[220px] flex-1 max-w-md">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-subtle)]" />
           <input
             type="text"
@@ -133,6 +205,36 @@ export function PublicModelTable({
             </button>
           ) : null}
         </div>
+
+        <select
+          value={ratingFilter}
+          onChange={(e) => setRatingFilter(e.target.value)}
+          aria-label="Lọc theo mức rating"
+          className="neu-input rounded-2xl px-4 py-3 text-sm font-medium text-[var(--text-main)] cursor-pointer"
+        >
+          <option value="all">Tất cả mức sao</option>
+          {RATING_LEVELS.map((lvl) => (
+            <option key={lvl} value={String(lvl)}>
+              {formatStarValue(lvl)} sao
+            </option>
+          ))}
+          <option value="unrated">Chưa chấm sao</option>
+        </select>
+
+        <select
+          value={textFilter}
+          onChange={(e) => setTextFilter(e.target.value)}
+          aria-label="Lọc theo text mẫu"
+          className="neu-input max-w-[240px] rounded-2xl px-4 py-3 text-sm font-medium text-[var(--text-main)] cursor-pointer"
+        >
+          <option value="all">Tất cả text mẫu</option>
+          {initialNotes.map((n) => (
+            <option key={n.id} value={n.id}>
+              {n.title}
+            </option>
+          ))}
+          <option value="unlinked">Chưa gắn text</option>
+        </select>
       </section>
 
       {/* Content */}
@@ -142,13 +244,13 @@ export function PublicModelTable({
             <AudioLines className="h-6 w-6" />
           </div>
           <h2 className="text-base font-semibold text-[var(--text-strong)]">
-            {searchQuery
+            {isFiltered
               ? "Không tìm thấy model phù hợp"
               : "Chưa có Voice Model nào"}
           </h2>
           <p className="mt-1.5 text-sm text-[var(--text-muted)]">
-            {searchQuery
-              ? "Thử thay đổi từ khóa tìm kiếm khác."
+            {isFiltered
+              ? "Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc."
               : "Danh sách sẽ hiển thị tại đây khi có dữ liệu."}
           </p>
         </div>
@@ -220,6 +322,11 @@ export function PublicModelTable({
                                     <AudioPlayer
                                       src={sample.url}
                                       tags={getSampleTags(sample)}
+                                      noteTitle={
+                                        sample.note_id
+                                          ? noteMap.get(sample.note_id)?.title ?? null
+                                          : null
+                                      }
                                       fileName={sample.name}
                                       fileSize={sample.size}
                                       audioId={`desktop-${sample.id}`}
@@ -289,6 +396,11 @@ export function PublicModelTable({
                           <AudioPlayer
                             src={sample.url}
                             tags={getSampleTags(sample)}
+                            noteTitle={
+                              sample.note_id
+                                ? noteMap.get(sample.note_id)?.title ?? null
+                                : null
+                            }
                             fileName={sample.name}
                             fileSize={sample.size}
                             audioId={`mobile-${sample.id}`}
