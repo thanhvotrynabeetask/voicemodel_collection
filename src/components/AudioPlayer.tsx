@@ -229,14 +229,28 @@ export function AudioPlayer({
         </button>
 
         <div className="min-w-0 flex-1 space-y-1.5">
-          {/* Top row: full title + compact Gen Time & GPU badges stacked in top-right */}
+          {/* Top section: Title + gender/region tags (left) | Gen Time & GPU badges (right) */}
           <div className="flex items-start justify-between gap-2">
-            <p
-              className="min-w-0 flex-1 text-xs font-semibold leading-snug text-[var(--text-strong)] break-words"
-              title={fileName || undefined}
-            >
-              {fileName || "Mẫu giọng"}
-            </p>
+            <div className="min-w-0 flex-1 space-y-1">
+              <p
+                className="text-xs font-semibold leading-snug text-[var(--text-strong)] break-words"
+                title={fileName || undefined}
+              >
+                {fileName || "Mẫu giọng"}
+              </p>
+              {displayTags.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1">
+                  {displayTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="shrink-0 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
             {genTimeInfo || gpuLabel ? (
               <div className="flex shrink-0 flex-col items-end gap-1">
                 {genTimeInfo ? (
@@ -287,20 +301,12 @@ export function AudioPlayer({
             />
           </div>
 
-          {/* Bottom row: gender/region tags & note badge (left) + duration (right) */}
+          {/* Bottom row: linked note text badge (left) + duration (right) */}
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-0.5">
             <div className="flex min-w-0 flex-wrap items-center gap-1">
-              {displayTags.map((tag) => (
-                <span
-                  key={tag}
-                  className="shrink-0 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--accent-soft-text)]"
-                >
-                  {tag}
-                </span>
-              ))}
               {noteTitle ? (
                 <span
-                  className="inline-flex max-w-[180px] items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--text-secondary)]"
+                  className="inline-flex max-w-[220px] items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--text-secondary)]"
                   title={`Text mẫu: ${noteTitle}`}
                 >
                   <StickyNote className="h-2.5 w-2.5 shrink-0 text-[var(--accent)]" />

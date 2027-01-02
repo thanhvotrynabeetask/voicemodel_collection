@@ -202,6 +202,7 @@ export function ModelFormModal({
     patch: Partial<
       Pick<
         EditableSample,
+        | "name"
         | "gender"
         | "region"
         | "rating"
@@ -317,7 +318,7 @@ export function ModelFormModal({
     return {
       id: sample.id,
       key: presignData.objectKey,
-      name: sample.file.name,
+      name: sample.name.trim() || sample.file.name,
       mime: presignData.contentType,
       size: sample.file.size,
       gender: sample.gender,
@@ -352,12 +353,16 @@ export function ModelFormModal({
       }
     }
 
-    // Validate generation_time & unit before uploading any file
+    // Validate sample names and generation_time/unit before uploading any file
     const parsedGenMap = new Map<
       string,
       { time: number | null; unit: SampleTimeUnit | null }
     >();
     for (const sample of samples) {
+      if (!sample.name.trim()) {
+        setError("Tên audio không được để trống.");
+        return;
+      }
       const check = parseSampleGenerationTime(sample);
       if (!check.ok) {
         setError(check.error);
@@ -382,7 +387,7 @@ export function ModelFormModal({
           finalSamples.push({
             id: sample.id,
             key: sample.key,
-            name: sample.name,
+            name: sample.name.trim(),
             mime: sample.mime,
             size: sample.size,
             gender: sample.gender,
@@ -566,13 +571,24 @@ export function ModelFormModal({
                     className="neu-inset rounded-2xl px-3.5 py-3 space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <FileAudio className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-medium text-[var(--text-main)]">
-                            {sample.name}
-                          </p>
-                          <p className="text-[11px] text-[var(--text-muted)]">
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                        <FileAudio className="mt-2 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <input
+                            type="text"
+                            maxLength={255}
+                            value={sample.name}
+                            disabled={submitting}
+                            onChange={(e) =>
+                              updateSampleTag(sample.id, {
+                                name: e.target.value,
+                              })
+                            }
+                            aria-label="Tên hiển thị audio"
+                            placeholder="Nhập tên hiển thị cho audio..."
+                            className="neu-input w-full rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[var(--text-main)] disabled:opacity-50"
+                          />
+                          <p className="px-0.5 text-[11px] text-[var(--text-muted)]">
                             {sample.size ? formatFileSize(sample.size) : ""}
                             {sample.file ? " • Chờ tải lên khi lưu" : " • Đã lưu"}
                           </p>
